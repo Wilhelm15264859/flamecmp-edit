@@ -1,3 +1,4 @@
+#pragma once
 #ifndef FLAME_PARSER_H
 #define FLAME_PARSER_H
 
@@ -80,7 +81,7 @@ enum ErrorType {
 extern "C" {
 #endif /* __cplusplus */
 
-enum ErrorType parse(char* text, Node** out_node, void** out_error_struct);
+enum ErrorType parse(Token* tokens, usize length, Node** out_node, void** out_error_struct);
 
 #ifdef __cplusplus
 }
