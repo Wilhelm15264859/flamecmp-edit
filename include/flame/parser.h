@@ -4,50 +4,92 @@
 
 
 enum TokenType {
-   TOKEN_TYPE_NUMBER,
-   TOKEN_TYPE_IDENTIFIER,
-   TOKEN_TYPE_OPERATOR,
-   TOKEN_TYPE_DELIMITER,
-   TOKEN_TYPE_BRACKET,
-    TOKEN_TYPE_MAX,
+	TOKEN_TYPE_NUMBER,
+	TOKEN_TYPE_IDENTIFIER,
+	TOKEN_TYPE_OPERATOR,
+	TOKEN_TYPE_DELIMITER,
+	TOKEN_TYPE_BRACKET,
+	TOKEN_TYPE_MAX,
 };
 
 enum KeywordType {
-    KEYWORD_TYPE_VAR = 0, // var
-    KEYWORD_TYPE_STRUCT, // struct
-    KEYWORD_TYPE_UNION, // union
-    KEYWORD_TYPE_IMPORT, // import
-    KEYWORD_TYPE_IF, // if
-    KEYWORD_TYPE_ELSE, // else
-    KEYWORD_TYPE_WHILE, // while
-    KEYWORD_TYPE_FUNCTION, // fn
-    KEYWORD_TYPE_NAMESPACE, // namespace
-    KEYWORD_TYPE_USING, // using
-    KEYWORD_TYPE_TRY, // try
-    KEYWORD_TYPE_CATCH, // catch
-    KEYWORD_TYPE_MATCH, // match
-    KEYWORD_TYPE_COROUTINE, // co
-    KEYWORD_TYPE_MAX,
+	KEYWORD_TYPE_VAR = 0, // var
+	KEYWORD_TYPE_STRUCT, // struct
+	KEYWORD_TYPE_UNION, // union
+	KEYWORD_TYPE_IMPORT, // import
+	KEYWORD_TYPE_IF, // if
+	KEYWORD_TYPE_ELSE, // else
+	KEYWORD_TYPE_WHILE, // while
+	KEYWORD_TYPE_FUNCTION, // fn
+	KEYWORD_TYPE_NAMESPACE, // namespace
+	KEYWORD_TYPE_USING, // using
+	KEYWORD_TYPE_TRY, // try
+	KEYWORD_TYPE_CATCH, // catch
+	KEYWORD_TYPE_MATCH, // match
+	KEYWORD_TYPE_COROUTINE, // co
+	KEYWORD_TYPE_MAX,
 };
 enum OperatorType {
-    OPERATOR_TYPE_MAX,
+	// MATH
+	OPERATOR_TYPE_ADD,
+	OPERATOR_TYPE_SUBSTRACT,
+	OPERATOR_TYPE_MULTIPLY,
+	OPERATOR_TYPE_DEVIDE,
+	OPERATOR_TYPE_DWR, // Devide with remainder, % in C
+	OPERATOR_TYPE_ADD_EQUAL,
+	OPERATOR_TYPE_SUBSTRACT_EQUAL,
+	OPERATOR_TYPE_MULTIPLY_EQUAL,
+	OPERATOR_TYPE_DEVIDE_EQUAL,
+	OPERATOR_TYPE_DWR_EQUAL, // Devide with remainder, % in C
+	// LOGICS
+	OPERATOR_TYPE_LESS, // <
+	OPERATOR_TYPE_MORE, // >
+	OPERATOR_TYPE_EQUAL, // =
+	OPERATOR_TYPE_LOGIC_OR, // ||
+	OPERATOR_TYPE_LOGIC_NOT, // !
+	OPERATOR_TYPE_LESS_EQUAL, // <=
+	OPERATOR_TYPE_MORE_EQUAL, // >=
+	OPERATOR_TYPE_EQUAL_EQUAL, // ==
+	OPERATOR_TYPE_LOGIC_AND, // &&
+	OPERATOR_TYPE_NOT_EQUAL, // !=
+	// BITOP
+	OPERATOR_TYPE_SHIFTL, // <<
+	OPERATOR_TYPE_SHIFTR, // >>
+	OPERATOR_TYPE_BITWISE_OR, // |
+	OPERATOR_TYPE_BITWISE_AND, // &
+	OPERATOR_TYPE_SHIFTL_EQUAL, // <<=
+	OPERATOR_TYPE_SHIFTR_EQUAL, // >>=
+	OPERATOR_TYPE_BITWISE_OR_EQUAL, // |=
+	OPERATOR_TYPE_BITWISE_AND_EQUAL, // &=
+	OPERATOR_TYPE_MAX,
 };
+
 enum BracketType {
-    BRACKET_TYPE_MAX,
+	BRACKET_TYPE_ROUND_OPEN, // (
+	BRACKET_TYPE_ROUND_CLOSE, // )
+	BRACKET_TYPE_SQUARE_OPEN, // [
+	BRACKET_TYPE_SQUARE_CLOSE, // ]
+	BRACKET_TYPE_CURVY_OPEN, // {
+	BRACKET_TYPE_CURVY_CLOSE, // }
+	BRACKET_TYPE_STRING, // "
+	BRACKET_TYPE_MAX,
 };
+
 enum DelimeterType {
-    DELIMETER_TYPE_MAX,
+	DELIMETER_TYPE_COMMA, // ','
+	DELIMETER_TYPE_SEMICOLON, // ';'
+	DELIMETER_TYPE_MAX,
 };
 
 typedef struct {
-    unsigned int row, column;
-    enum TokenType type;
-    union {
-        enum OperatorType operator;
-        enum BracketType bracket;
-        enum DelimeterType delimeter;
-        enum KeywordType keyword;
-    };
+	unsigned int row, column;
+	enum TokenType type;
+	union {
+		enum OperatorType operator;
+		enum BracketType bracket;
+		enum DelimeterType delimeter;
+		enum KeywordType keyword;
+	};
 } Token;
 
 #ifdef __cplusplus
