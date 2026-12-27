@@ -1,4 +1,5 @@
 #include "flame/common.h"
+#include "flame/lexer.h"
 #include "flame/parser.h"
 
 
