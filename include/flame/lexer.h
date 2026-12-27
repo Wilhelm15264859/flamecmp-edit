@@ -98,12 +98,6 @@ typedef struct {
 	};
 } Token;
 
-typedef struct Node {
-    char*  value;
-    struct Node* nodes;
-    size_t size;
-} Node;
-
 enum ErrorType {
     ERROR_TYPE_OK,
     ERROR_TYPE_UNEXPECTED_SYMBOL,
