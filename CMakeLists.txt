@@ -5,8 +5,11 @@ project(flamec VERSION 0.1.0 LANGUAGES C)
 add_library(flameheaders INTERFACE)
 target_include_directories(flameheaders INTERFACE ${PROJECT_SOURCE_DIR}/include)
 
+add_library(flamelexer src/lexer.c)
+target_link_libraries(flamelexer PRIVATE flameheaders)
+
 add_library(flameparser src/parser.c)
-target_link_libraries(flameparser PRIVATE flameheaders)
+target_link_libraries(flameparser PRIVATE flameheaders flamelexer)
 
 add_executable(${PROJECT_NAME} src/main.c)
-target_link_libraries(${PROJECT_NAME} PRIVATE flameheaders)
+target_link_libraries(${PROJECT_NAME} PRIVATE flameheaders flamelexer flameparser)
