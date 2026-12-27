@@ -90,7 +90,7 @@ enum DelimeterType {
 
 typedef struct {
 	unsigned int line, column;
-	char *linestart, *tokenstart;
+	const char *linestart, *tokenstart;
 	usize length;
 	enum TokenType type;
 	union {

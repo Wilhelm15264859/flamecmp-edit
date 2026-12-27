@@ -40,12 +40,22 @@ int main ( int argc, const char* const argv[]) {
         fprintf(stderr, "File not found\n");
         return FAIL;
     }
+    printf("%.*s\n", (int) len, file);
+    usize tokenlength = 0;
     Token* tokens = NULL;
-    free(file);
-    status_t status = tokenize(file, len, &tokens, &len);
+    status_t status = tokenize(file, len, &tokens, &tokenlength);
     if (status != OK) {
-        return LEXER_FAIL;
+        fprintf(stderr, "LEXER ERROR\n");
+        return status;
+    } else if ((tokens == NULL || tokenlength == 0)) {
+        fprintf(stderr, "File empty\n");
+        return FAIL;
     }
+    for (int i = 0; i < tokenlength; i++) {
+        printf("token: %.*s\n", (int) tokens[i].length, tokens[i].tokenstart);
+    }
+    
+    free(file);
     free(tokens);
 
     return OK;
