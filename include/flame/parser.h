@@ -42,11 +42,22 @@ typedef struct {
     };
 } Token;
 
+typedef struct {
+    char*  value;
+    Node** nodes;
+    size_t size;
+} Node;
+
+enum ErrorType {
+    UNEXPECTED_SYMBOL
+    //...
+};
+
 #ifdef __cplusplus
 extern "C" {
 #endif /* __cplusplus */
 
-
+enum ErrorType parse(char* text, Node** out_node, void** out_error_struct);
 
 #ifdef __cplusplus
 }
