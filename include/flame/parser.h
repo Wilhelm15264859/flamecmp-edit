@@ -4,13 +4,11 @@
 
 
 enum TokenType {
-    /* vvv Token types here vvv */
    TOKEN_TYPE_NUMBER,
    TOKEN_TYPE_IDENTIFIER,
    TOKEN_TYPE_OPERATOR,
    TOKEN_TYPE_DELIMITER,
    TOKEN_TYPE_BRACKET,
-    /* ^^^ Token types here ^^^ */
     TOKEN_TYPE_MAX,
 };
 
@@ -31,6 +29,16 @@ enum KeywordType {
     KEYWORD_TYPE_COROUTINE, // co
     KEYWORD_TYPE_MAX,
 };
+enum OperatorType {
+    OPERATOR_TYPE_MAX,
+};
+enum BracketType {
+    BRACKET_TYPE_MAX,
+};
+enum DelimeterType {
+    DELIMETER_TYPE_MAX,
+};
+
 typedef struct {
     unsigned int row, column;
     enum TokenType type;
