@@ -5,7 +5,11 @@
 
 enum TokenType {
     /* vvv Token types here vvv */
-    
+   TOKEN_TYPE_NUMBER,
+   TOKEN_TYPE_IDENTIFIER,
+   TOKEN_TYPE_OPERATOR,
+   TOKEN_TYPE_DELIMITER,
+   TOKEN_TYPE_BRACKET,
     /* ^^^ Token types here ^^^ */
     TOKEN_TYPE_MAX,
 };
