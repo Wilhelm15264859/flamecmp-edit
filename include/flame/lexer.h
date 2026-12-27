@@ -12,6 +12,7 @@ enum TokenType {
 	TOKEN_TYPE_OPERATOR,
 	TOKEN_TYPE_DELIMITER,
 	TOKEN_TYPE_BRACKET,
+	TOKEN_TYPE_STRING,
 	TOKEN_TYPE_MAX,
 };
 
@@ -78,7 +79,6 @@ enum BracketType {
 	BRACKET_TYPE_SQUARE_CLOSE, // ]
 	BRACKET_TYPE_CURVY_OPEN, // {
 	BRACKET_TYPE_CURVY_CLOSE, // }
-	BRACKET_TYPE_STRING, // "
 	BRACKET_TYPE_MAX,
 };
 
@@ -89,7 +89,9 @@ enum DelimeterType {
 };
 
 typedef struct {
-	unsigned int row, column;
+	unsigned int line, column;
+	char *linestart, *tokenstart;
+	usize length;
 	enum TokenType type;
 	union {
 		enum OperatorType operator;
