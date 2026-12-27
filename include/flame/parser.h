@@ -80,7 +80,7 @@ enum ErrorType {
 extern "C" {
 #endif /* __cplusplus */
 
-enum ErrorType parse(char* text, Node** out_node, void** out_error_struct);
+enum ErrorType parse(Token* tokens, usize length, Node** out_node, void** out_error_struct);
 
 #ifdef __cplusplus
 }

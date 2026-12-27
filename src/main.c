@@ -40,7 +40,13 @@ int main ( int argc, const char* const argv[]) {
         fprintf(stderr, "File not found\n");
         return FAIL;
     }
+    Token* tokens = NULL;
     free(file);
+    status_t status = tokenize(file, len, &tokens, &len);
+    if (status != OK) {
+        return LEXER_FAIL;
+    }
+    free(tokens);
 
     return OK;
 }
