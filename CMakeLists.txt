@@ -1,0 +1,12 @@
+cmake_minimum_required(VERSION 3.10..3.20)
+
+project(flamec VERSION 0.1.0 LANGUAGES C)
+
+add_library(flameheaders INTERFACE)
+target_include_directories(flameheaders INTERFACE ${PROJECT_SOURCE_DIR}/include)
+
+add_library(flameparser src/parser.c)
+target_link_libraries(flameparser PRIVATE flameheaders)
+
+add_executable(${PROJECT_NAME} src/main.c)
+target_link_libraries(${PROJECT_NAME} PRIVATE flameheaders)
