@@ -52,6 +52,12 @@ enum NodeType {
     NODE_TYPE_VOID
 };
 
+enum InstructionEnd {
+    INSTRUCTION_END_COMMA = DELIMETER_TYPE_COMMA,
+    INSTRUCTION_END_SEMICOLON = DELIMETER_TYPE_SEMICOLON,
+    INSTRUCTION_END_BRACKET,
+};
+
 typedef struct Node {
     char*  value;
     struct Node* nodes;
