@@ -103,7 +103,7 @@ typedef struct {
 extern "C" {
 #endif /* __cplusplus */
 
-status_t tokenize(Token** ptokens, size_t* length);
+status_t tokenize(Token** ptokens, usize* length);
 #ifdef __cplusplus
 }
 #endif /* __cplusplus */
