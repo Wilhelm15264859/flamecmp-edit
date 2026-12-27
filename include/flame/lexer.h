@@ -3,6 +3,7 @@
 #define FLAME_LEXER_H
 
 
+#include "flame/common.h"
 #include <stddef.h>
 
 enum TokenType {
@@ -98,19 +99,11 @@ typedef struct {
 	};
 } Token;
 
-enum ErrorType {
-    ERROR_TYPE_OK,
-    ERROR_TYPE_UNEXPECTED_SYMBOL,
-    ERROR_TYPE_MAX
-    //...
-};
-
 #ifdef __cplusplus
 extern "C" {
 #endif /* __cplusplus */
 
-enum ErrorType parse(char* text, Node** out_node, void** out_error_struct);
-
+status_t tokenize(Token** ptokens, size_t* length);
 #ifdef __cplusplus
 }
 #endif /* __cplusplus */
