@@ -1,3 +1,4 @@
+#pragma once
 #ifndef FLAME_PARSER_H
 #define FLAME_PARSER_H
 
