@@ -11,7 +11,14 @@ enum TokenType {
 };
 
 typedef struct {
+    unsigned int row, column;
     enum TokenType type;
+    union {
+        enum OperatorType operator;
+        enum BracketType bracket;
+        enum DelimeterType delimeter;
+        enum KeywordType keyword;
+    };
 } Token;
 
 #ifdef __cplusplus
