@@ -65,7 +65,7 @@ enum InstructionEnd {
 typedef struct Node {
 	enum NodeType type;
     char*  value;
-    struct Node* nodes;
+    struct Node** nodes;
     usize size;
 } Node;
 
