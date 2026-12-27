@@ -32,5 +32,15 @@ int main ( int argc, const char* const argv[]) {
         fprintf(stderr, "No input files specified\n");
         return FAIL;
     }
+
+    const char* filename = argv[argc - 1];
+    usize len = 0;
+    char* file = readfile(filename, &len);
+    if (file == NULL) {
+        fprintf(stderr, "File not found\n");
+        return FAIL;
+    }
+    free(file);
+
     return OK;
 }
