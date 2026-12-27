@@ -2,6 +2,10 @@
 #ifndef FLAME_PARSER_H
 #define FLAME_PARSER_H
 
+
+#include "flame/common.h"
+#include "flame/lexer.h"
+
 enum NodeType {
     NODE_TYPE_PROGRAM,
     NODE_EXEC_INSTRUCTION,
@@ -59,22 +63,10 @@ enum InstructionEnd {
     INSTRUCTION_END_NONE,
 };
 
-enum InstructionEnd {
-    INSTRUCTION_END_COMMA = DELIMETER_TYPE_COMMA,
-    INSTRUCTION_END_SEMICOLON = DELIMETER_TYPE_SEMICOLON,
-    INSTRUCTION_END_BRACKET,
-};
-
-enum InstructionEnd {
-    INSTRUCTION_END_COMMA = DELIMETER_TYPE_COMMA,
-    INSTRUCTION_END_SEMICOLON = DELIMETER_TYPE_SEMICOLON,
-    INSTRUCTION_END_BRACKET,
-};
-
 typedef struct Node {
     char*  value;
     struct Node* nodes;
-    size_t size;
+    usize size;
 } Node;
 
 enum ErrorType {
