@@ -99,7 +99,9 @@ typedef struct {
 } Node;
 
 enum ErrorType {
-    UNEXPECTED_SYMBOL
+    ERROR_TYPE_OK,
+    ERROR_TYPE_UNEXPECTED_SYMBOL,
+    ERROR_TYPE_MAX
     //...
 };
 
