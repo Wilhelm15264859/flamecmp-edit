@@ -6,6 +6,7 @@
 #define FLAME_COMMON_H
 
 #include <stddef.h>
+#include <stdio.h>
 
 typedef enum {
     FAIL = -1,
@@ -14,11 +15,14 @@ typedef enum {
     PARSER_FAIL = -4,
 } status_t;
 
+typedef ssize_t isize;
 typedef size_t usize;
+
 typedef char i8;
 typedef short i16;
 typedef int i32;
 typedef long i64;
+
 typedef unsigned char uchar, u8;
 typedef unsigned short ushort, u16;
 typedef unsigned int uint, u32;
