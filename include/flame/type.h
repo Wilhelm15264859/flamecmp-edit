@@ -5,7 +5,7 @@ enum TypeKind {
     TYPE_KIND_PREMITIVE = 0
 };
 
-enum PremitiveType {
+enum PrimitiveType {
     PT_i1 = 0,
     PT_i8,
     PT_i16,
