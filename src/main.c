@@ -52,7 +52,7 @@ int main ( int argc, const char* const argv[]) {
         return FAIL;
     }
     for (int i = 0; i < tokenlength; i++) {
-        printf("token: %.*s\n", (int) tokens[i].length, tokens[i].tokenstart);
+        printf("token %s:%zu:%zu: '%.*s'\n", filename, tokens[i].line + 1, tokens[i].column + 1, (int) tokens[i].length, tokens[i].tokenstart);
     }
     
     free(file);
