@@ -1,5 +1,6 @@
 #include "flame/lexer.h"
 #include "flame/type.h"
+#include "flame/error.h"
 
 #include "flame/codegen.h"
 
@@ -10,7 +11,7 @@ static Node* getNode(Node* node, usize index) {
 }
 
 void addType(const char* name, Type* type) {
-    unorderedMapInsert(vectorBack(scopes)->types, name, type);
+    unorderedMapInsert(((Scope*)vectorBack(scopes))->types, name, type);
 }
 static const struct {
     const char* name;
@@ -44,6 +45,8 @@ void codegen(Node* program) {
     for (int i = 0; i < PT_MAX; i++) {
         addType(types[i].name, &types[i].type); 
     }
+
+    expectNode(program, NODE_TYPE_PROGRAM);
 
     popScope();
 }
