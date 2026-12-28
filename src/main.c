@@ -3,6 +3,7 @@
 
 #include "flame/common.h"
 #include "flame/lexer.h"
+#include "flame/option.h"
 #include "flame/parser.h"
 
 char* readfile (const char* path, usize* length) {
@@ -28,11 +29,7 @@ end:
 }
 
 int main ( int argc, const char* const argv[]) {
-    if (argc < 2) {
-        fprintf(stderr, "No input files specified\n");
-        return FAIL;
-    }
-
+    if (parseopt(argc, argv) != OK) return FAIL;
     const char* filename = argv[argc - 1];
     usize len = 0;
     char* file = readfile(filename, &len);
@@ -40,12 +37,11 @@ int main ( int argc, const char* const argv[]) {
         fprintf(stderr, "File not found\n");
         return FAIL;
     }
+    usize tokenlength = 0;
     Token* tokens = NULL;
+    tokenize(file, len, &tokens, &tokenlength);
+    
     free(file);
-    status_t status = tokenize(file, len, &tokens, &len);
-    if (status != OK) {
-        return LEXER_FAIL;
-    }
     free(tokens);
 
     return OK;
