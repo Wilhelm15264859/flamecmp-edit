@@ -63,21 +63,12 @@ enum InstructionEnd {
 
 typedef struct Node {
 	enum NodeType type;
-    char*  value;
-    struct Node** nodes;
+    struct Node* nodes;
     usize size;
 
-    usize line;
-    usize col;
+    Token* token;
 } Node;
 
-enum ErrorType {
-    ERROR_TYPE_OK,
-    ERROR_TYPE_UNEXPECTED_SYMBOL,
-    ERROR_TYPE_MAX
-    //...
-};
-
-enum ErrorType parse(Token* tokens, usize length, Node** out_node, void** out_error_struct);
+void parse(Token* tokens, usize length, Node** out_node);
 
 #endif /* FLAME_PARSER_H */
