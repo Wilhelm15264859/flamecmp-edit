@@ -36,13 +36,11 @@ enum PrimitiveType {
     PT_FLOAT_MAX = fsize,
 };
 
-union TypeData {
-    enum PremitiveType premitive;
-};
-
 typedef struct Type {
     enum  TypeKind kind;
-    union TypeData data;
+    union {
+        enum PrimitiveType primitive;
+    };
 } Type;
 
 void initPrimitiveTypes();
