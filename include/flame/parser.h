@@ -66,6 +66,9 @@ typedef struct Node {
     char*  value;
     struct Node** nodes;
     usize size;
+
+    usize line;
+    usize col;
 } Node;
 
 enum ErrorType {
