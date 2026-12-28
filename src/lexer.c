@@ -34,6 +34,66 @@ static char advance(const char* code, usize* pcursor) {
     }
     return c;
 }
+static status_t consume_comment_line(Token* token, const char* code, usize length, usize cursorpos) {
+    usize start = cursorpos;
+    while (cursorpos < length && code[cursorpos] != '\n') {
+        cursorpos ++;
+    }
+    token->type = -1;
+    token->length = cursorpos - start;
+    return OK;
+}
+static status_t consume_comment_block(Token* token, const char** pline, usize* line, usize* column, const char* code, usize length, usize cursorpos) {
+    usize start = cursorpos;
+    cursorpos += 2;
+    bool done = false;
+    while (cursorpos < length - 1) {
+        if (code[cursorpos] == '*' && code[cursorpos + 1] == '/') {
+            *column += 2;
+            cursorpos += 2;
+            done = true;
+            break;
+        }
+        if (code[cursorpos] == '\n') {
+            *pline = code + cursorpos + 1;
+            (*line) ++;
+            *column = 0;
+        } else {
+            (*column)++;
+        }
+        cursorpos++;
+    }
+
+    token->type = -1;
+    token->length = cursorpos - start;
+    return done ? OK : LEXER_FAIL;
+}
+
+static enum KeywordType getKeyword ( const char* word, usize length) {
+    static const struct { const char* name; usize len; enum KeywordType kw; } kws[] = {
+        {"var",       3, KEYWORD_TYPE_VAR},
+        {"struct",    6, KEYWORD_TYPE_STRUCT},
+        {"union",     5, KEYWORD_TYPE_UNION},
+        {"import",    6, KEYWORD_TYPE_IMPORT},
+        {"if",        2, KEYWORD_TYPE_IF},
+        {"else",      4, KEYWORD_TYPE_ELSE},
+        {"while",     5, KEYWORD_TYPE_WHILE},
+        {"fn",        2, KEYWORD_TYPE_FUNCTION},
+        {"namespace", 9, KEYWORD_TYPE_NAMESPACE},
+        {"using",     5, KEYWORD_TYPE_USING},
+        {"try",       3, KEYWORD_TYPE_TRY},
+        {"catch",     5, KEYWORD_TYPE_CATCH},
+        {"match",     5, KEYWORD_TYPE_MATCH},
+        {"co",        2, KEYWORD_TYPE_COROUTINE},
+    };
+    for (usize i = 0; i < sizeof(kws) / sizeof(kws[0]); i++) {
+        if (kws[i].len == length && strncmp(word, kws[i].name, length) == 0) {
+            return kws[i].kw;
+        }
+    }
+    return KEYWORD_TYPE_NONE;
+}
+
 static status_t parseident(Token* token, const char* code, usize length, usize cursorpos) {
     usize start = cursorpos;
     while (cursorpos < length) {
@@ -45,6 +105,7 @@ static status_t parseident(Token* token, const char* code, usize length, usize c
     }
     token->length = cursorpos - start;
     token->type = TOKEN_TYPE_IDENTIFIER;
+    token->keyword = getKeyword(token->tokenstart, token->length);
     return OK;
 }
 
@@ -80,28 +141,42 @@ static status_t parsenumber(Token* token, const char* code, usize length, usize 
         isit = digits[2];
         base = 16;
         cursorpos += 2;
+        token->number = NUMBER_TYPE_HEXODECIMAL;
     } else if (cursorpos + 1 < length && code[cursorpos + 1] == '#') {
         base = code[cursorpos] - '0';
         if (base < 2) return LEXER_FAIL;
         isit = digits[2];
         cursorpos += 2;
+        token->number = NUMBER_TYPE_OTHER;
     } else if (cursorpos + 2 < length && is_digit(code[cursorpos + 1], 10) && code[cursorpos + 2] == '#') {
         base = (code[cursorpos] - '0') * 10 + (code[cursorpos + 1] - '0');
         if (base < 2 || base > 36) return LEXER_FAIL;
         isit = digits[2];
         cursorpos += 3;
+        token->number = NUMBER_TYPE_OTHER;
     } else {
         has_prefix = false;
     }
     usize digitstart = cursorpos;
     while (cursorpos < length) {
         char curr = peek(code, cursorpos);
-        if (!isit(curr, base) && (curr != ':' && curr != '.')) {
+        if (curr == ':') {
+            if (cursorpos + 1 < length && isit(code[cursorpos + 1], base)) {
+                cursorpos += 2;
+                continue;
+            }
             break;
         }
-        if (curr == '.') {
-            if (!has_point) has_point = true;
-            else break;
+        if (curr == '.' && base == 10 && !has_point) {
+            if (cursorpos + 1 < length && is_digit(code[cursorpos + 1], 10)) {
+                has_point = true;
+                cursorpos += 2;
+                continue;
+            }
+            break;
+        }
+        if (!isit(curr, base)) {
+            break;
         }
         cursorpos++;
     }
@@ -115,6 +190,7 @@ static status_t parsenumber(Token* token, const char* code, usize length, usize 
                 return LEXER_FAIL; // например, 102b — недопустимая цифра '2'
             }
         }
+        token->number = NUMBER_TYPE_BINARY;
         cursorpos++; // поглощаем суффикс 'b'
     }
     if (cursorpos < length && (is_alpha(code[cursorpos]) || is_digit(code[cursorpos], 10) || code[cursorpos] == '_')) {
@@ -123,6 +199,7 @@ static status_t parsenumber(Token* token, const char* code, usize length, usize 
 
     token->length = cursorpos - start;
     token->type = TOKEN_TYPE_NUMBER;
+    if (has_point) token->number = NUMBER_TYPE_FLOAT;
     return OK;
 }
 static int pushEnd (TokenArray* arr, Token token) {
@@ -163,8 +240,30 @@ static void print_lexer_error(
     }
     fprintf(stderr, "^\n");
 }
-
-
+static const int token_map[128] = {
+    ['('] = BRACKET_TYPE_ROUND_OPEN,
+    [')'] = BRACKET_TYPE_ROUND_CLOSE,
+    ['['] = BRACKET_TYPE_SQUARE_OPEN,
+    [']'] = BRACKET_TYPE_SQUARE_CLOSE,
+    ['{'] = BRACKET_TYPE_CURVY_OPEN,
+    ['}'] = BRACKET_TYPE_CURVY_CLOSE,
+    ['.'] = DELIMETER_TYPE_DOT,
+    [':'] = DELIMETER_TYPE_COLON,
+    ['+'] = OPERATOR_TYPE_ADD,
+    ['-'] = OPERATOR_TYPE_SUBSTRACT,
+    ['/'] = OPERATOR_TYPE_DEVIDE,
+};
+static const int token_double_map[128] = {
+    ['.'] = DELIMETER_TYPE_DOT_DOT,
+    [':'] = DELIMETER_TYPE_COLON_COLON,
+    ['+'] = OPERATOR_TYPE_INC,
+    ['-'] = OPERATOR_TYPE_DEC,
+};
+void applyToken(Token* token, enum TokenType type, int subtype, u32 length) {
+    token->type = type;
+    token->subtype = subtype;
+    token->length = length;
+}
 status_t tokenize(const char* code, usize codelength, Token** ptokens, usize* length) { 
     if (code == NULL || codelength == 0) {
         fprintf(stderr, "No code provided\n");
@@ -195,6 +294,7 @@ status_t tokenize(const char* code, usize codelength, Token** ptokens, usize* le
 
     for (usize idx = 0; idx < codelength;) {
         bool is_eq = false;
+        bool is_same = false;
         bool is_logic = false;
         enum OperatorType op;
         while (code[idx] == '\n' || code[idx] == ' ' || code[idx] == '\t' || code[idx] == '\r' ) {
@@ -223,113 +323,41 @@ status_t tokenize(const char* code, usize codelength, Token** ptokens, usize* le
         if (idx >= codelength) break;
         const char* cursor = code + idx;
         char last = peek(code, idx);
-        printf("chr: %c\n", last);
+        lasttoken.line = lineidx;
+        lasttoken.column = column;
+        lasttoken.linestart = line;
+        lasttoken.tokenstart = cursor;
         switch (last) {
-	    case '(':// BRACKET_TYPE_ROUND_OPEN,
-            lasttoken.type = TOKEN_TYPE_BRACKET;
-            lasttoken.line = lineidx;
-            lasttoken.column = column;
-            lasttoken.linestart = line;
-            lasttoken.tokenstart = cursor;
-            lasttoken.bracket = BRACKET_TYPE_ROUND_OPEN;
-            lasttoken.length = 1;
+	    case '(': case ')':
+        case '[': case ']':
+        case '{': case '}':
+            applyToken(&lasttoken, TOKEN_TYPE_BRACKET, token_map[last], 1);
             break;
-	    case ')':// BRACKET_TYPE_ROUND_CLOSE,
-            lasttoken.type = TOKEN_TYPE_BRACKET;
-            lasttoken.line = lineidx;
-            lasttoken.column = column;
-            lasttoken.linestart = line;
-            lasttoken.tokenstart = cursor;
-            lasttoken.bracket = BRACKET_TYPE_ROUND_CLOSE;
-            lasttoken.length = 1;
-            break;
-	    case '[':// BRACKET_TYPE_SQUARE_OPEN,
-            lasttoken.type = TOKEN_TYPE_BRACKET;
-            lasttoken.line = lineidx;
-            lasttoken.column = column;
-            lasttoken.linestart = line;
-            lasttoken.tokenstart = cursor;
-            lasttoken.bracket = BRACKET_TYPE_SQUARE_OPEN;
-            lasttoken.length = 1;
-            break;
-	    case ']':// BRACKET_TYPE_SQUARE_CLOSE,
-            lasttoken.type = TOKEN_TYPE_BRACKET;
-            lasttoken.line = lineidx;
-            lasttoken.column = column;
-            lasttoken.linestart = line;
-            lasttoken.tokenstart = cursor;
-            lasttoken.bracket = BRACKET_TYPE_SQUARE_CLOSE;
-            lasttoken.length = 1;
-            break;
-	    case '{':// BRACKET_TYPE_CURVY_OPEN,
-            lasttoken.type = TOKEN_TYPE_BRACKET;
-            lasttoken.line = lineidx;
-            lasttoken.column = column;
-            lasttoken.linestart = line;
-            lasttoken.tokenstart = cursor;
-            lasttoken.bracket = BRACKET_TYPE_CURVY_OPEN;
-            lasttoken.length = 1;
-            break;
-	    case '}':// BRACKET_TYPE_CURVY_CLOSE,
-            lasttoken.type = TOKEN_TYPE_BRACKET;
-            lasttoken.line = lineidx;
-            lasttoken.column = column;
-            lasttoken.linestart = line;
-            lasttoken.tokenstart = cursor;
-            lasttoken.bracket = BRACKET_TYPE_CURVY_CLOSE;
-            lasttoken.length = 1;
-            break;
-        case '.':
-            lasttoken.type = TOKEN_TYPE_DELIMITER;
-            lasttoken.line = lineidx;
-            lasttoken.column = column;
-            lasttoken.linestart = line;
-            lasttoken.tokenstart = cursor;
-            lasttoken.delimeter = DELIMETER_TYPE_DOT;
-            lasttoken.length = 1;
-            break;
-        case ':':
-            lasttoken.type = TOKEN_TYPE_DELIMITER;
-            lasttoken.line = lineidx;
-            lasttoken.column = column;
-            lasttoken.linestart = line;
-            lasttoken.tokenstart = cursor;
-            lasttoken.delimeter = peek(code, idx + 1) == last ? DELIMETER_TYPE_COLON_COLON : DELIMETER_TYPE_COLON;
-            lasttoken.length = 1 + (peek(code, idx + 1) == last);
+        case '.': case ':':
+            if (peek(code, idx + 1) == last) {
+                applyToken(&lasttoken, TOKEN_TYPE_DELIMITER, token_double_map[last], 2);
+            }
+            else {
+                applyToken(&lasttoken, TOKEN_TYPE_DELIMITER, token_map[last], 1);
+            }
             break;
         case ';':
             lasttoken.type = TOKEN_TYPE_DELIMITER;
-            lasttoken.line = lineidx;
-            lasttoken.column = column;
-            lasttoken.linestart = line;
-            lasttoken.tokenstart = cursor;
             lasttoken.delimeter = DELIMETER_TYPE_SEMICOLON;
             lasttoken.length = 1;
             break;
         case ',':
             lasttoken.type = TOKEN_TYPE_DELIMITER;
-            lasttoken.line = lineidx;
-            lasttoken.column = column;
-            lasttoken.linestart = line;
-            lasttoken.tokenstart = cursor;
             lasttoken.delimeter = DELIMETER_TYPE_COMMA;
             lasttoken.length = 1;
             break;
         case '\'':
             lasttoken.type = TOKEN_TYPE_OPERATOR;
-            lasttoken.line = lineidx;
-            lasttoken.column = column;
-            lasttoken.linestart = line;
-            lasttoken.tokenstart = cursor;
             lasttoken.delimeter = OPERATOR_TYPE_DEREF;
             lasttoken.length = 1;
             break;
         case '<': case '>':
             lasttoken.type = TOKEN_TYPE_OPERATOR;
-            lasttoken.line = lineidx;
-            lasttoken.column = column;
-            lasttoken.linestart = line;
-            lasttoken.tokenstart = cursor;
             is_logic = (peek(code, idx + 1) != last);
             is_eq = (peek(code, idx + (!is_logic) + 1) == '=');
             switch (last)
@@ -342,10 +370,6 @@ status_t tokenize(const char* code, usize codelength, Token** ptokens, usize* le
             break;
         case '|': case '&':
             lasttoken.type = TOKEN_TYPE_OPERATOR;
-            lasttoken.line = lineidx;
-            lasttoken.column = column;
-            lasttoken.linestart = line;
-            lasttoken.tokenstart = cursor;
             is_logic = (peek(code, idx + 1) == last);
             is_eq = (peek(code, idx + is_logic + 1) == '=');
             switch (last)
@@ -359,29 +383,59 @@ status_t tokenize(const char* code, usize codelength, Token** ptokens, usize* le
         case '-':
         case '=':
             lasttoken.type = TOKEN_TYPE_OPERATOR;
-            lasttoken.line = lineidx;
-            lasttoken.column = column;
-            lasttoken.linestart = line;
-            lasttoken.tokenstart = cursor;
             is_eq = (peek(code, idx + 1) == '=');
+            is_same = (peek(code, idx + 1) == last);
             bool is_arrow = (peek(code, idx + 1) == '>');
-            switch (last) {
-                case '-': op = is_eq ? OPERATOR_TYPE_SUBSTRACT_EQUAL    : (is_arrow ? OPERATOR_TYPE_ARROW : OPERATOR_TYPE_SUBSTRACT); break;
-                case '=': op = is_eq ? OPERATOR_TYPE_EQUAL_EQUAL        : (is_arrow ? OPERATOR_TYPE_BOLD_ARROW : OPERATOR_TYPE_EQUAL); break;
+            if (is_same && last == '-') {
+                applyToken(&lasttoken, TOKEN_TYPE_OPERATOR, token_double_map[last], 2);
+                break;
+            }
+            else {
+                switch (last) {
+                    case '-': op = is_eq ? OPERATOR_TYPE_SUBSTRACT_EQUAL    : (is_arrow ? OPERATOR_TYPE_ARROW : OPERATOR_TYPE_SUBSTRACT); break;
+                    case '=': op = is_eq ? OPERATOR_TYPE_EQUAL_EQUAL        : (is_arrow ? OPERATOR_TYPE_BOLD_ARROW : OPERATOR_TYPE_EQUAL); break;
+                }
             }
             lasttoken.operator = op;
             lasttoken.length = is_eq + is_arrow + 1;
             break;
-        case '+': case '*': case '/': case '%':
+        case '+': 
+        case '/':
+            lasttoken.type = TOKEN_TYPE_OPERATOR;
+            is_eq = (peek(code, idx + 1) == '=');
+            is_same = (peek(code, idx + 1) == last);
+            if (last == '/') {
+                if (is_same) {
+                    consume_comment_line(&lasttoken, code, codelength, idx);
+                } else if (peek(code, idx + 1) == '*') {
+                    if (consume_comment_block(&lasttoken, &line, &lineidx, &column, code, codelength, idx) == LEXER_FAIL) {
+                        print_lexer_error(code, codelength, line, lineidx, column, idx);
+                        free(arr.data);
+                        return LEXER_FAIL;
+                    }
+                    idx += lasttoken.length;
+                    continue;
+                } else if (is_eq) {
+                    applyToken(&lasttoken, TOKEN_TYPE_OPERATOR, OPERATOR_TYPE_DEVIDE_EQUAL, 2);
+                } else {
+                    applyToken(&lasttoken, TOKEN_TYPE_OPERATOR, token_map[last], 1);
+                }
+                break;
+            } else if (is_same && last == '+') {
+                applyToken(&lasttoken, TOKEN_TYPE_OPERATOR, token_double_map[last], 2);
+                break;
+            } else {
+                op = is_eq ? OPERATOR_TYPE_ADD_EQUAL : OPERATOR_TYPE_ADD;
+            }
+            lasttoken.operator = op;
+            lasttoken.length = is_eq + 1;
+            break;
+        case '*':
+        case '%':
         case '!': case '^': case '~':
             lasttoken.type = TOKEN_TYPE_OPERATOR;
-            lasttoken.line = lineidx;
-            lasttoken.column = column;
-            lasttoken.linestart = line;
-            lasttoken.tokenstart = cursor;
             is_eq = (peek(code, idx + 1) == '=');
             switch (last) {
-                case '+': op = is_eq ? OPERATOR_TYPE_ADD_EQUAL          : OPERATOR_TYPE_ADD; break;
                 case '*': op = is_eq ? OPERATOR_TYPE_MULTIPLY_EQUAL     : OPERATOR_TYPE_MULTIPLY; break;
                 case '/': op = is_eq ? OPERATOR_TYPE_DEVIDE_EQUAL       : OPERATOR_TYPE_DEVIDE; break;
                 case '%': op = is_eq ? OPERATOR_TYPE_DWR_EQUAL          : OPERATOR_TYPE_DWR; break;
@@ -397,31 +451,23 @@ status_t tokenize(const char* code, usize codelength, Token** ptokens, usize* le
             lasttoken.length = is_eq + 1;
             break;
         default:
+            lasttoken.line = lineidx;
+            lasttoken.column = column;
+            lasttoken.length = 0;
+            lasttoken.linestart = line;
             if (is_alpha(last) || last == '_') {
-                lasttoken.line = lineidx;
-                lasttoken.column = column;
-                lasttoken.length = 0;
-                lasttoken.linestart = line;
                 lasttoken.tokenstart = cursor;
                 if (parseident(&lasttoken, code, codelength, idx) != OK) {
                     print_lexer_error(code, codelength, lasttoken.linestart, lineidx, lasttoken.column, idx);
                     return LEXER_FAIL;
                 };
             } else if (is_digit(last, 10)) {
-                lasttoken.line = lineidx;
-                lasttoken.column = column;
-                lasttoken.length = 0;
-                lasttoken.linestart = line;
                 lasttoken.tokenstart = cursor;
                 if (parsenumber(&lasttoken, code, codelength, idx) != OK) {
                     print_lexer_error(code, codelength, lasttoken.linestart, lineidx, lasttoken.column, idx);
                     return LEXER_FAIL;
                 };
             } else if (last == '"') {
-                lasttoken.line = lineidx;
-                lasttoken.column = column;
-                lasttoken.length = 0;
-                lasttoken.linestart = line;
                 lasttoken.tokenstart = cursor + 1;
                 if (parsestring(&lasttoken, code, codelength, idx) != OK) {
                     print_lexer_error(code, codelength, lasttoken.linestart, lineidx, lasttoken.column, idx);
@@ -447,6 +493,7 @@ status_t tokenize(const char* code, usize codelength, Token** ptokens, usize* le
         lasttoken.linestart = 0;
         lasttoken.tokenstart = 0;
         lasttoken.delimeter = -1;
+        lasttoken.keyword = -1;
     }
     *ptokens = arr.data;
     *length = arr.count;

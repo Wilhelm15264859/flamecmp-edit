@@ -17,6 +17,7 @@ enum TokenType {
 };
 
 enum KeywordType {
+	KEYWORD_TYPE_NONE = -1,
 	KEYWORD_TYPE_VAR = 0, // var
 	KEYWORD_TYPE_STRUCT, // struct
 	KEYWORD_TYPE_UNION, // union
@@ -33,6 +34,16 @@ enum KeywordType {
 	KEYWORD_TYPE_COROUTINE, // co
 	KEYWORD_TYPE_MAX,
 };
+
+enum NumberType {
+	NUMBER_TYPE_DECIMAL, 		// 123
+	NUMBER_TYPE_HEXODECIMAL,	// 0x145
+	NUMBER_TYPE_BINARY,		// 010010b
+	NUMBER_TYPE_OTHER,		// 12#3541
+	NUMBER_TYPE_FLOAT,		// 12.2412
+	NUMBER_TYPE_MAX,
+};
+
 enum OperatorType {
 	// MATH
 	OPERATOR_TYPE_ADD,			// + 
@@ -40,6 +51,8 @@ enum OperatorType {
 	OPERATOR_TYPE_MULTIPLY,			// *
 	OPERATOR_TYPE_DEVIDE,			// /
 	OPERATOR_TYPE_DWR,			// % // Devide with remainder, % in C
+	OPERATOR_TYPE_INC,			// ++
+	OPERATOR_TYPE_DEC,			// --
 	OPERATOR_TYPE_ADD_EQUAL,		// +=
 	OPERATOR_TYPE_SUBSTRACT_EQUAL,		// -=
 	OPERATOR_TYPE_MULTIPLY_EQUAL,		// *=
@@ -89,8 +102,9 @@ enum DelimeterType {
 	DELIMETER_TYPE_COMMA, // ','
 	DELIMETER_TYPE_SEMICOLON, // ';'
 	DELIMETER_TYPE_COLON, // :
-	DELIMETER_TYPE_COLON_COLON, // :
+	DELIMETER_TYPE_COLON_COLON, // ::
 	DELIMETER_TYPE_DOT, // .
+	DELIMETER_TYPE_DOT_DOT, // ..
 	DELIMETER_TYPE_MAX,
 };
 
@@ -101,9 +115,11 @@ typedef struct {
 	enum TokenType type;
 	union {
 		enum OperatorType operator;
+		enum NumberType number;
 		enum BracketType bracket;
 		enum DelimeterType delimeter;
 		enum KeywordType keyword;
+		int subtype;
 	};
 } Token;
 
