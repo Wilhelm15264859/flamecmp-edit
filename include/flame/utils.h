@@ -5,7 +5,7 @@
 typedef void* UnorderedMap;
 
 UnorderedMap unorderedMapNew();
-int unorderedMapInstert(UnorderedMap map, char* key, void* value);
+int unorderedMapInsert(UnorderedMap map, char* key, void* value);
 int unorderedMapContains(UnorderedMap map, char* key);
 void* unorderedMapGet(UnorderedMap map, char* key);
 
