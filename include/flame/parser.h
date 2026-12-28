@@ -1,7 +1,5 @@
-#pragma once
 #ifndef FLAME_PARSER_H
 #define FLAME_PARSER_H
-
 
 #include "flame/common.h"
 #include "flame/lexer.h"
@@ -77,14 +75,6 @@ enum ErrorType {
     //...
 };
 
-#ifdef __cplusplus
-extern "C" {
-#endif /* __cplusplus */
-
 enum ErrorType parse(Token* tokens, usize length, Node** out_node, void** out_error_struct);
-
-#ifdef __cplusplus
-}
-#endif /* __cplusplus */
 
 #endif /* FLAME_PARSER_H */

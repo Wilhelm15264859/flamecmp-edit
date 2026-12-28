@@ -1,7 +1,5 @@
-#pragma once
 #ifndef FLAME_LEXER_H
 #define FLAME_LEXER_H
-
 
 #include "flame/common.h"
 #include <stddef.h>
