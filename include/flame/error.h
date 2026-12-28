@@ -1,5 +1,5 @@
 #include "flame/common.h"
-
+//nothing
 const char* getLastError( void);
 bool hasErrors( void );
 
