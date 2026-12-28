@@ -30,6 +30,7 @@ enum KeywordType {
 	KEYWORD_TYPE_CATCH, // catch
 	KEYWORD_TYPE_MATCH, // match
 	KEYWORD_TYPE_COROUTINE, // co
+	KEYWORD_TYPE_RETURN, // return
 	KEYWORD_TYPE_MAX,
 };
 
