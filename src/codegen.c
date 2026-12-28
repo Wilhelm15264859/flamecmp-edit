@@ -9,109 +9,41 @@ static Node* getNode(Node* node, usize index) {
     return node->nodes[index];
 }
 
+void addType(const char* name, Type* type) {
+    unorderedMapInsert(vectorBack(scopes)->types, name, type);
+}
+static const struct {
+    const char* name;
+    Type type;
+} types[PT_MAX] = {
+    {"i1", {TYPE_KIND_PRIMITIVE, .primitive = PT_i1}},
+    {"i8", {TYPE_KIND_PRIMITIVE, .primitive = PT_i8}},
+    {"i16", {TYPE_KIND_PRIMITIVE, .primitive = PT_i16}},
+    {"i32", {TYPE_KIND_PRIMITIVE, .primitive = PT_i32}},
+    {"i64", {TYPE_KIND_PRIMITIVE, .primitive = PT_i64}},
+    {"i128", {TYPE_KIND_PRIMITIVE, .primitive = PT_i128}},
+    {"ssize", {TYPE_KIND_PRIMITIVE, .primitive = PT_ssize}},
+    {"u1", {TYPE_KIND_PRIMITIVE, .primitive = PT_u1}},
+    {"u8", {TYPE_KIND_PRIMITIVE, .primitive = PT_u8}},
+    {"u16", {TYPE_KIND_PRIMITIVE, .primitive = PT_u16}},
+    {"u32", {TYPE_KIND_PRIMITIVE, .primitive = PT_u32}},
+    {"u64", {TYPE_KIND_PRIMITIVE, .primitive = PT_u64}},
+    {"u128", {TYPE_KIND_PRIMITIVE, .primitive = PT_u128}},
+    {"usize", {TYPE_KIND_PRIMITIVE, .primitive = PT_usize}},
+    {"f16", {TYPE_KIND_PRIMITIVE, .primitive = PT_f16}},
+    {"bf16", {TYPE_KIND_PRIMITIVE, .primitive = PT_bf16}},
+    {"f32", {TYPE_KIND_PRIMITIVE, .primitive = PT_f32}},
+    {"f64", {TYPE_KIND_PRIMITIVE, .primitive = PT_f64}},
+    {"f128", {TYPE_KIND_PRIMITIVE, .primitive = PT_f128}},
+    {"fsize", {TYPE_KIND_PRIMITIVE, .primitive = PT_fsize}},
+};
 void codegen(Node* program) {
     scopes = vectorNew();
-    Scope* global_scope = pushScope();
-
-    Type* premitive = malloc(sizeof(Type));
-    premitive->kind = TYPE_KIND_PREMITIVE;
-    premitive->data.premitive = PT_i1;
-    unorderedMapInstert(global_scope->types, "i1", premitive);
-
-    premitive = flmalloc(sizeof(Type));
-    premitive->kind = TYPE_KIND_PREMITIVE;
-    premitive->data.premitive = PT_i8;
-    unorderedMapInstert(global_scope->types, "i8", premitive);
-
-    premitive = flmalloc(sizeof(Type));
-    premitive->kind = TYPE_KIND_PREMITIVE;
-    premitive->data.premitive = PT_i16;
-    unorderedMapInstert(global_scope->types, "i16", premitive);
-
-    premitive = flmalloc(sizeof(Type));
-    premitive->kind = TYPE_KIND_PREMITIVE;
-    premitive->data.premitive = PT_i32;
-    unorderedMapInstert(global_scope->types, "i32", premitive);
-
-    premitive = flmalloc(sizeof(Type));
-    premitive->kind = TYPE_KIND_PREMITIVE;
-    premitive->data.premitive = PT_i64;
-    unorderedMapInstert(global_scope->types, "i64", premitive);
-
-    premitive = flmalloc(sizeof(Type));
-    premitive->kind = TYPE_KIND_PREMITIVE;
-    premitive->data.premitive = PT_i128;
-    unorderedMapInstert(global_scope->types, "i128", premitive);
-
-    premitive = flmalloc(sizeof(Type));
-    premitive->kind = TYPE_KIND_PREMITIVE;
-    premitive->data.premitive = PT_ssize;
-    unorderedMapInstert(global_scope->types, "ssize", premitive);
-
-    premitive = flmalloc(sizeof(Type));
-    premitive->kind = TYPE_KIND_PREMITIVE;
-    premitive->data.premitive = PT_u1;
-    unorderedMapInstert(global_scope->types, "u1", premitive);
-
-    premitive = flmalloc(sizeof(Type));
-    premitive->kind = TYPE_KIND_PREMITIVE;
-    premitive->data.premitive = PT_u8;
-    unorderedMapInstert(global_scope->types, "u8", premitive);
-
-    premitive = flmalloc(sizeof(Type));
-    premitive->kind = TYPE_KIND_PREMITIVE;
-    premitive->data.premitive = PT_u16;
-    unorderedMapInstert(global_scope->types, "u16", premitive);
-
-    premitive = flmalloc(sizeof(Type));
-    premitive->kind = TYPE_KIND_PREMITIVE;
-    premitive->data.premitive = PT_u32;
-    unorderedMapInstert(global_scope->types, "u32", premitive);
-
-    premitive = flmalloc(sizeof(Type));
-    premitive->kind = TYPE_KIND_PREMITIVE;
-    premitive->data.premitive = PT_u64;
-    unorderedMapInstert(global_scope->types, "u64", premitive);
-
-    premitive = flmalloc(sizeof(Type));
-    premitive->kind = TYPE_KIND_PREMITIVE;
-    premitive->data.premitive = PT_u128;
-    unorderedMapInstert(global_scope->types, "u128", premitive);
-
-    premitive = flmalloc(sizeof(Type));
-    premitive->kind = TYPE_KIND_PREMITIVE;
-    premitive->data.premitive = PT_usize;
-    unorderedMapInstert(global_scope->types, "usize", premitive);
-
-    premitive = flmalloc(sizeof(Type));
-    premitive->kind = TYPE_KIND_PREMITIVE;
-    premitive->data.premitive = PT_f16;
-    unorderedMapInstert(global_scope->types, "f16", premitive);
-
-    premitive = flmalloc(sizeof(Type));
-    premitive->kind = TYPE_KIND_PREMITIVE;
-    premitive->data.premitive = PT_bf16;
-    unorderedMapInstert(global_scope->types, "bf16", premitive);
-
-    premitive = flmalloc(sizeof(Type));
-    premitive->kind = TYPE_KIND_PREMITIVE;
-    premitive->data.premitive = PT_f32;
-    unorderedMapInstert(global_scope->types, "f32", premitive);
-
-    premitive = flmalloc(sizeof(Type));
-    premitive->kind = TYPE_KIND_PREMITIVE;
-    premitive->data.premitive = PT_f64;
-    unorderedMapInstert(global_scope->types, "f64", premitive);
-
-    premitive = flmalloc(sizeof(Type));
-    premitive->kind = TYPE_KIND_PREMITIVE;
-    premitive->data.premitive = PT_f128;
-    unorderedMapInstert(global_scope->types, "u128", premitive);
-
-    premitive = flmalloc(sizeof(Type));
-    premitive->kind = TYPE_KIND_PREMITIVE;
-    premitive->data.premitive = PT_fsize;
-    unorderedMapInstert(global_scope->types, "fsize", premitive);
+    pushScope();
+    
+    for (int i = 0; i < PT_MAX; i++) {
+        addType(types[i].name, &types[i].type); 
+    }
 
     popScope();
 }
