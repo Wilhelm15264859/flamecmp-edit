@@ -125,7 +125,7 @@ typedef struct {
 extern "C" {
 #endif /* __cplusplus */
 
-status_t tokenize(const char* code, usize codelength, Token** ptokens, usize* length);
+void tokenize(const char* code, usize codelength, Token** ptokens, usize* length);
 #ifdef __cplusplus
 }
 #endif /* __cplusplus */

@@ -3,7 +3,12 @@
 #include <stdio.h>
 #include "flame/lexer.h"
 #include "flame/common.h"
+#include "flame/error.h"
 
+struct {
+    usize line, column;
+    const char* currstr;
+} state;
 
 static void list_tokens(const Token* tokens, usize length);
 
@@ -98,7 +103,7 @@ static enum KeywordType getKeyword ( const char* word, usize length) {
     return KEYWORD_TYPE_NONE;
 }
 
-static status_t parseident(Token* token, const char* code, usize length, usize cursorpos) {
+static void parseident(Token* token, const char* code, usize length, usize cursorpos) {
     usize start = cursorpos;
     while (cursorpos < length) {
         char curr = peek(code, cursorpos);
@@ -110,10 +115,9 @@ static status_t parseident(Token* token, const char* code, usize length, usize c
     token->length = cursorpos - start;
     token->type = TOKEN_TYPE_IDENTIFIER;
     token->keyword = getKeyword(token->tokenstart, token->length);
-    return OK;
 }
 
-static int parsestring(Token* token, const char* code, usize length, usize cursorpos) {
+static void parsestring(Token* token, const char* code, usize length, usize cursorpos) {
     usize start = cursorpos;
     cursorpos++;
     while (cursorpos < length) {
@@ -122,19 +126,19 @@ static int parsestring(Token* token, const char* code, usize length, usize curso
             cursorpos++;
             token->length = cursorpos - start - 2;
             token->type = TOKEN_TYPE_STRING;
-            return OK;
+            return;
         }
         if (curr == '\\') {
             cursorpos++;
-            if (cursorpos >= length) return LEXER_FAIL;
+            if (cursorpos >= length) error("String not enclosed", state.currstr, state.line, state.column, cursorpos - start);
         }
         cursorpos++;
     }
     // File ended, string close not found
-    return LEXER_FAIL;
+    error("File ended. Pair to '\"' not found", state.currstr, state.line, state.column, cursorpos - start);
 }
 
-static status_t parsenumber(Token* token, const char* code, usize length, usize cursorpos) {
+static void parsenumber(Token* token, const char* code, usize length, usize cursorpos) {
     usize start = cursorpos;
     static const issomethingfn digits[3] = { is_binary, is_digit, is_other };
     issomethingfn isit = digits[1];
@@ -149,13 +153,13 @@ static status_t parsenumber(Token* token, const char* code, usize length, usize 
         token->number = NUMBER_TYPE_HEXODECIMAL;
     } else if (cursorpos + 1 < length && code[cursorpos + 1] == '#') {
         base = code[cursorpos] - '0';
-        if (base < 2) return LEXER_FAIL;
+        if (base < 2) error("Base less than 2", state.currstr, state.line, state.column, cursorpos - start);
         isit = digits[2];
         cursorpos += 2;
         token->number = NUMBER_TYPE_OTHER;
     } else if (cursorpos + 2 < length && is_digit(code[cursorpos + 1], 10) && code[cursorpos + 2] == '#') {
         base = (code[cursorpos] - '0') * 10 + (code[cursorpos + 1] - '0');
-        if (base < 2 || base > 36) return LEXER_FAIL;
+        if (base < 2 || base > 36) error("Base not supported", state.currstr, state.line, state.column, cursorpos - start);
         isit = digits[2];
         cursorpos += 3;
         token->number = NUMBER_TYPE_OTHER;
@@ -186,38 +190,38 @@ static status_t parsenumber(Token* token, const char* code, usize length, usize 
         cursorpos++;
     }
     
-    if (cursorpos == digitstart) return LEXER_FAIL;
+    if (cursorpos == digitstart) error("Unexcepted end of number", state.currstr, state.line, state.column, cursorpos - start);
 
     if (!has_prefix && cursorpos < length &&
         (code[cursorpos] == 'b' || code[cursorpos] == 'B')) {
         for (usize i = digitstart; i < cursorpos; i++) {
             if (!(is_binary(code[i], 2) || code[i] == ':')) {
-                return LEXER_FAIL; // например, 102b — недопустимая цифра '2'
+                error("Digit not allowed", state.currstr, state.line, state.column, cursorpos - start);
             }
         }
         token->number = NUMBER_TYPE_BINARY;
         cursorpos++; // поглощаем суффикс 'b'
     }
     if (cursorpos < length && (is_alpha(code[cursorpos]) || is_digit(code[cursorpos], 10) || code[cursorpos] == '_')) {
-        return LEXER_FAIL;
+        error("Invalid number", state.currstr, state.line, state.column, cursorpos - start);
     }
 
     token->length = cursorpos - start;
     token->type = TOKEN_TYPE_NUMBER;
     if (has_point) token->number = NUMBER_TYPE_FLOAT;
-    return OK;
 }
-static int pushEnd (TokenArray* arr, Token token) {
+static void pushEnd (TokenArray* arr, Token token) {
     if (arr->count >= arr->capacity) {
         usize new_cap = arr->capacity ? arr->capacity * 2 : 256;
         Token* new_data = realloc(arr->data, new_cap * sizeof(Token));
-        if (!new_data) return LEXER_FAIL;
+        if (!new_data) error("Failed to resize token buffer", state.currstr, state.line, state.column, 0);
         arr->data = new_data;
         arr->capacity = new_cap;
     }
     arr->data[arr->count++] = token;
-    return OK;
 }
+#if 0 
+// Until be useful
 static void print_lexer_error(
     const char* code, usize codelength, const char* linestart,
     usize lineidx, usize token_start_idx, usize err_idx
@@ -245,6 +249,7 @@ static void print_lexer_error(
     }
     fprintf(stderr, "^\n");
 }
+#endif
 static const int token_map[128] = {
     ['('] = BRACKET_TYPE_ROUND_OPEN,
     [')'] = BRACKET_TYPE_ROUND_CLOSE,
@@ -269,14 +274,12 @@ void applyToken(Token* token, enum TokenType type, int subtype, u32 length) {
     token->subtype = subtype;
     token->length = length;
 }
-status_t tokenize(const char* code, usize codelength, Token** ptokens, usize* length) { 
+void tokenize(const char* code, usize codelength, Token** ptokens, usize* length) { 
     if (code == NULL || codelength == 0) {
-        fprintf(stderr, "No code provided\n");
-        return LEXER_FAIL;
+        error("No code provided", NULL, 0, 0, 9);
     }
     if (ptokens == NULL || length == NULL) {
-        fprintf(stderr, "No output provided\n");
-        return LEXER_FAIL;
+        error("No output provided", NULL, 0, 0, 9);
     }
     TokenArray arr = {
         .capacity = 0,
@@ -284,8 +287,9 @@ status_t tokenize(const char* code, usize codelength, Token** ptokens, usize* le
         .data = NULL
     };
 
-    const char* line = code;
-    usize lineidx = 0, column = 0;
+    state.currstr = code;
+    state.line = 0;
+    state.column = 0;
     Token lasttoken = {
         .type = -1,
         .delimeter = -1,
@@ -306,21 +310,21 @@ status_t tokenize(const char* code, usize codelength, Token** ptokens, usize* le
             switch (code[idx]) {
             case '\n':
                 idx++;
-                line = code + idx;
-                lineidx += 1;
-                column = 0;
+                state.currstr = code + idx;
+                state.line += 1;
+                state.column = 0;
             
                 break;
             case ' ':
                 idx++;
-                column++;
+                state.column++;
                 break;
             case '\r':
                 idx++;
                 break;
             case '\t':
                 idx++;
-                column += 4;
+                state.column += 4;
                 break;
             default: break;
             }
@@ -328,9 +332,9 @@ status_t tokenize(const char* code, usize codelength, Token** ptokens, usize* le
         if (idx >= codelength) break;
         const char* cursor = code + idx;
         char last = peek(code, idx);
-        lasttoken.line = lineidx;
-        lasttoken.column = column;
-        lasttoken.linestart = line;
+        lasttoken.line = state.line;
+        lasttoken.column = state.column;
+        lasttoken.linestart = state.currstr;
         lasttoken.tokenstart = cursor;
         switch (last) {
 	    case '(': case ')':
@@ -413,11 +417,7 @@ status_t tokenize(const char* code, usize codelength, Token** ptokens, usize* le
                 if (is_same) {
                     consume_comment_line(&lasttoken, code, codelength, idx);
                 } else if (peek(code, idx + 1) == '*') {
-                    if (consume_comment_block(&lasttoken, &line, &lineidx, &column, code, codelength, idx) == LEXER_FAIL) {
-                        print_lexer_error(code, codelength, line, lineidx, column, idx);
-                        free(arr.data);
-                        return LEXER_FAIL;
-                    }
+                    consume_comment_block(&lasttoken, &state.currstr, &state.line, &state.column, code, codelength, idx);
                     idx += lasttoken.length;
                     continue;
                 } else if (is_eq) {
@@ -456,39 +456,29 @@ status_t tokenize(const char* code, usize codelength, Token** ptokens, usize* le
             lasttoken.length = is_eq + 1;
             break;
         default:
-            lasttoken.line = lineidx;
-            lasttoken.column = column;
+            lasttoken.line = state.line;
+            lasttoken.column = state.column;
             lasttoken.length = 0;
-            lasttoken.linestart = line;
+            lasttoken.linestart = state.currstr;
             if (is_alpha(last) || last == '_') {
                 lasttoken.tokenstart = cursor;
-                if (parseident(&lasttoken, code, codelength, idx) != OK) {
-                    print_lexer_error(code, codelength, lasttoken.linestart, lineidx, lasttoken.column, idx);
-                    return LEXER_FAIL;
-                };
+                parseident(&lasttoken, code, codelength, idx);
             } else if (is_digit(last, 10)) {
                 lasttoken.tokenstart = cursor;
-                if (parsenumber(&lasttoken, code, codelength, idx) != OK) {
-                    print_lexer_error(code, codelength, lasttoken.linestart, lineidx, lasttoken.column, idx);
-                    return LEXER_FAIL;
-                };
+                parsenumber(&lasttoken, code, codelength, idx);
             } else if (last == '"') {
                 lasttoken.tokenstart = cursor + 1;
-                if (parsestring(&lasttoken, code, codelength, idx) != OK) {
-                    print_lexer_error(code, codelength, lasttoken.linestart, lineidx, lasttoken.column, idx);
-                    return LEXER_FAIL;
-                };
+                parsestring(&lasttoken, code, codelength, idx);
                 idx += 2;
-                column += 2;
+                state.column += 2;
             } else {
-                print_lexer_error(code, codelength, lasttoken.linestart, lineidx, lasttoken.column, idx);
-                return LEXER_FAIL;
+                error("Unknown statement", state.currstr, state.line, state.column, 0);
             }
         }
-        column += lasttoken.length;
+        state.column += lasttoken.length;
         idx += lasttoken.length;
         if (lasttoken.operator == -1 && lasttoken.type == TOKEN_TYPE_OPERATOR) {
-            return LEXER_FAIL;
+            error("Invalid statement", state.currstr, state.line, state.column + lasttoken.length, 0);
         }
         if (lasttoken.type != -1) {
             pushEnd(&arr, lasttoken);
@@ -503,7 +493,6 @@ status_t tokenize(const char* code, usize codelength, Token** ptokens, usize* le
     *ptokens = arr.data;
     *length = arr.count;
     list_tokens(*ptokens, *length);
-    return OK;
 }
 
 static inline bool is_kw(const Token* t, enum KeywordType kw) {
