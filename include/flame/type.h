@@ -2,7 +2,7 @@
 #define FLAME_TYPE_H
 
 enum TypeKind {
-    TYPE_KIND_PREMITIVE = 0
+    TYPE_KIND_PRIMITIVE = 0
 };
 
 enum PrimitiveType {
