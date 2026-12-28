@@ -2,14 +2,18 @@
 #define FLAME_CODEGEN_H
 
 #include "flame/parser.h"
+#include "flame/utils.h"
 
-#ifdef __cplusplus
-extern "C" {
-#endif
+typedef struct Scope {
+    UnorderedMap types;  //<char*, Type*>
 
-void codegen(Node* node);
+    Vector pointers; //<Vector<void*>>
+} Scope;
 
-#ifdef __cplusplus
-}
-#endif
+extern Vector scopes;
+
+void codegen(Node* program);
+void popScope();
+void* flmalloc(usize size);
+
 #endif /* FLAME_CODEGEN_H */
