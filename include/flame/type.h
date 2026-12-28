@@ -45,6 +45,6 @@ typedef struct Type {
     union TypeData data;
 } Type;
 
-void initPremitiveTypes();
+void initPrimitiveTypes();
 
 #endif /*FLAME_TYPE_H*/
