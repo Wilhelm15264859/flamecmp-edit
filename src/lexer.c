@@ -1,7 +1,11 @@
 #include <stdlib.h>
+#include <string.h>
 #include <stdio.h>
 #include "flame/lexer.h"
 #include "flame/common.h"
+
+
+static void list_tokens(const Token* tokens, usize length);
 
 typedef struct {
     Token* data;
@@ -137,6 +141,7 @@ static status_t parsenumber(Token* token, const char* code, usize length, usize 
     int base = 10;
     bool has_prefix = true;
     bool has_point = false;
+    token->number = NUMBER_TYPE_DECIMAL;
     if (cursorpos + 1 < length && code[cursorpos] == '0' && (code[cursorpos + 1] == 'x' || code[cursorpos + 1] == 'X')) {
         isit = digits[2];
         base = 16;
@@ -353,7 +358,7 @@ status_t tokenize(const char* code, usize codelength, Token** ptokens, usize* le
             break;
         case '\'':
             lasttoken.type = TOKEN_TYPE_OPERATOR;
-            lasttoken.delimeter = OPERATOR_TYPE_DEREF;
+            lasttoken.operator = OPERATOR_TYPE_DEREF;
             lasttoken.length = 1;
             break;
         case '<': case '>':
@@ -497,5 +502,46 @@ status_t tokenize(const char* code, usize codelength, Token** ptokens, usize* le
     }
     *ptokens = arr.data;
     *length = arr.count;
+    list_tokens(*ptokens, *length);
     return OK;
+}
+
+static inline bool is_kw(const Token* t, enum KeywordType kw) {
+    return t->type == TOKEN_TYPE_IDENTIFIER && t->keyword == kw;
+}
+
+static inline bool is_ident(const Token* t) {
+    return t->type == TOKEN_TYPE_IDENTIFIER && t->keyword == KEYWORD_TYPE_NONE;
+}
+static inline bool is_any_kw(const Token* t) {
+    return t->type == TOKEN_TYPE_IDENTIFIER && t->keyword != KEYWORD_TYPE_NONE;
+}
+
+static const char* token_type_name(const Token* t) {
+    if (is_any_kw(t)) return "KEYWORD";
+    switch (t->type) {
+        case TOKEN_TYPE_IDENTIFIER: return "IDENT";
+        case TOKEN_TYPE_NUMBER:     return "NUMBER";
+        case TOKEN_TYPE_STRING:     return "STRING";
+        case TOKEN_TYPE_OPERATOR:   return "OP";
+        case TOKEN_TYPE_BRACKET:    return "BRACKET";
+        case TOKEN_TYPE_DELIMITER:  return "DELIM";
+        default:                    return "UNKNOWN";
+    }
+}
+static void list_tokens(const Token* tokens, usize length) {
+    for (int i = 0; i < length; i++) {
+        const Token* t = &tokens[i];
+        int sub = (t->type == TOKEN_TYPE_IDENTIFIER && t->keyword >= 0) ? t->keyword : t->subtype;
+
+        printf("[%3zu ] %3zu:%-3zu | %-8s (sub:%2d) | '%.*s'\n",
+            (usize) i,
+            (usize) t->line + 1,
+            (usize) t->column + 1,
+            token_type_name(t),
+            sub,
+            (int)t->length,
+            t->tokenstart);
+
+    }
 }
