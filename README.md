@@ -280,9 +280,14 @@ Node    = DeclInstruction | ExecInstruction
 DeclInstr = Struct  | Union | Using | Function   | Coroutine
 ExecInstr = VarDecl | If    | While | BraceScope | ParenScope | Try | Match | Expression
 
+OptionalType      = [':' Type]
+OptionalInit      = ['=' Expression]
+NamedType         = Identifier ':' Type
+OptionalNamedType = NamedType / Type
+
 Struct      = "struct" Privacy IsPacked Identifier (StructType | ';')
 IsPacked    = ["packed"]
-StructField = ((Identifier ':' Type) | Type) ['=' Expression]
+StructField = OptionalNamedType OptionalInit
 
 Privacy = ["public" / "private"]
 
@@ -290,9 +295,9 @@ Identifier = Name {'::' Name}
 Name = #буковки
 
 Union     = "union" Privacy Identifier (UnionBody | ';')
-UnionBody = '{' [UnionType] {',' UnionType} '}'
+UnionBody = '{' [OptionalNamedType] {',' OptionalNamedType} '}'
 
-VarDecl = "var" Identifier [':' Type] '=' Expression
+VarDecl = "var" Identifier OptionalType '=' Expression
 
 Type       = BufferType | Pointer | Reference | StructType | Tuple | TypeName | FnType
 BufferType = '[' [Expression] ']' Type
@@ -318,7 +323,7 @@ Function     = "fn" Privacy Inlining Identifier '(' FnParameters ')' [FnRetType]
 Coroutine    = "co" Privacy Inlining Identifier '(' FnParameters ')' [FnRetType] (ExecInstr | ';')
 FnRetType    = '->' Type
 FnParameters = [FnParameter] {',' FnParamter}
-FnParameter  = ((Identifier ':' Type) / Type) ['=' Expression]
+FnParameter  = OptinalNamedType OptionalInit
 Inlining     = ["inline" | "noinline"]
 
 If    = "if" Condiition ExecInstr [Else]
