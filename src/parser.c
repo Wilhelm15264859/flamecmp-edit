@@ -1,6 +1,7 @@
 #include "flame/parser.h"
 #include "flame/error.h"
 #include <stdlib.h>
+#include <stdio.h>
 
 #define NO_SLOT (-1)
 #define INLINE_SLOT (-2)
