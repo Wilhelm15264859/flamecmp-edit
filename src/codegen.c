@@ -33,7 +33,7 @@ static const struct {
 };
 
 static Node* getNode(Node* node, usize index) {
-    return node->nodes[index];
+    return node->nodes + index;
 }
 
 void addType(const char* name, Type* type) {
