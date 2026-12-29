@@ -13,6 +13,14 @@
 * [2.4. Литеральные значения](#24-литеральные-значения)
 * [2.4.1. Числовые значения](#241-числовые-значения)
 * [2.4.2. Строковые значения](#242-строковые-значения)
+* [2.4.3. Логические значения](#243-логические-значения)
+* [2.5. Операции](#25-операции)
+* [2.5.1. Унарные статические операции](#251-унарные-статические-операции)
+* [2.5.2. Унарные динамические операции](#252-унарные-динамические-операции)
+* [2.5.3 Бинарные статические операции](#253-бинарные-статические-операции)
+* [2.5.4. Бинарные динамические операции](#254-бинарные-динамические-операции)
+* [2.5.5. Смешанные динамические операции](#255-смешанные-динамические-операции)
+* [2.5.6. Приоритеты операций](#256-приоритеты-операций)
 * [Приложение А. Грамматика (на EBNF)](#приложение-a-грамматика-на-ebnf)
 
 ## 1. Вступление
@@ -272,9 +280,14 @@ Node    = DeclInstruction | ExecInstruction
 DeclInstr = Struct  | Union | Using | Function   | Coroutine
 ExecInstr = VarDecl | If    | While | BraceScope | ParenScope | Try | Match | Expression
 
+OptionalType      = [':' Type]
+OptionalInit      = ['=' Expression]
+NamedType         = Identifier ':' Type
+OptionalNamedType = NamedType / Type
+
 Struct      = "struct" Privacy IsPacked Identifier (StructType | ';')
 IsPacked    = ["packed"]
-StructField = ((Identifier ':' Type) | Type) ['=' Expression]
+StructField = OptionalNamedType OptionalInit
 
 Privacy = ["public" / "private"]
 
@@ -282,9 +295,9 @@ Identifier = Name {'::' Name}
 Name = #буковки
 
 Union     = "union" Privacy Identifier (UnionBody | ';')
-UnionBody = '{' [UnionType] {',' UnionType} '}'
+UnionBody = '{' [OptionalNamedType] {',' OptionalNamedType} '}'
 
-VarDecl = "var" Identifier [':' Type] '=' Expression
+VarDecl = "var" Identifier OptionalType '=' Expression
 
 Type       = BufferType | Pointer | Reference | StructType | Tuple | TypeName | FnType
 BufferType = '[' [Expression] ']' Type
@@ -310,7 +323,7 @@ Function     = "fn" Privacy Inlining Identifier '(' FnParameters ')' [FnRetType]
 Coroutine    = "co" Privacy Inlining Identifier '(' FnParameters ')' [FnRetType] (ExecInstr | ';')
 FnRetType    = '->' Type
 FnParameters = [FnParameter] {',' FnParamter}
-FnParameter  = ((Identifier ':' Type) / Type) ['=' Expression]
+FnParameter  = OptinalNamedType OptionalInit
 Inlining     = ["inline" | "noinline"]
 
 If    = "if" Condiition ExecInstr [Else]

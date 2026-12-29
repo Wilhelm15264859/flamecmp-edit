@@ -40,6 +40,65 @@ void addType(const char* name, Type* type) {
     unorderedMapInsert(((Scope*)vectorBack(scopes))->types, name, type);
 }
 
+void unexpectedNode(Node* node) {
+    char buffer[256];
+    sprintf(buffer, "Unexpected node with type '%d'", node->type);
+    error(
+        buffer,
+        node->token->linestart,
+        node->token->line,
+        node->token->column,
+        node->token->length
+    );
+}
+
+void expectNode(Node* node, enum NodeType type) {
+    if (node->type != type) {
+        unexpectedNode(node);
+    }
+}
+
+void buildDeclInstruction(Node* node) {
+    expectNode(node, NODE_TYPE_DECL_INSTRUCTION);
+
+    Node* child = get(node, 0);
+
+    if (child->type == NODE_TYPE_STRUCT)
+        buildStruct(child);
+    else if (child->type == NODE_TYPE_UNION)
+        buildUnion(child);
+    else if (child->type == NODE_TYPE_USING)
+        buildUsing();
+    else if (child->type == NODE_TYPE_FUNCTION)
+        buildFunction();
+}
+
+Value* buildNode(Node* node) {
+    expectNode(node, NODE_TYPE_NODE);
+
+    Node* child = get(node, 0);
+
+    if (child->type == NODE_TYPE_DECL_INSTRUCTION) {
+        buildDeclInstruction(child);
+        return NULL;
+    }
+    else if (child->type == NODE_TYPE_EXEC_INSTRUCTION) {
+        return buildExecInstruction(child);
+    }
+    else
+        unexpectedNode(child);
+}
+
+void buildProgram(Node* node) {
+    expectNode(node, NODE_TYPE_PROGRAM);
+
+    usize i = 0;
+    while (i < node->size) {
+        buildNode(get(node, i));
+        i++;
+    }
+}
+
 void codegen(Node* program) {
     scopes = vectorNew();
     pushScope();
@@ -48,8 +107,7 @@ void codegen(Node* program) {
         addType(types[i].name, &types[i].type); 
     }
 
-    expectNode(program, NODE_TYPE_PROGRAM);
-    parseProgram(program);
+    buildProgram(program);
 
     popScope();
 }
