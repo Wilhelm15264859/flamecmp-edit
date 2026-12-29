@@ -30,7 +30,7 @@ end:
 
 int main ( int argc, const char* const argv[]) {
     if (parseopt(argc, argv) != OK) return FAIL;
-    const char* filename = argv[argc - 1];
+    const char* filename = getfilename();
     usize len = 0;
     char* file = readfile(filename, &len);
     if (file == NULL) {
@@ -47,6 +47,6 @@ int main ( int argc, const char* const argv[]) {
     if (node) free(node);
     free(file);
     free(tokens);
-
+    clearlinks();
     return OK;
 }

@@ -320,7 +320,7 @@ static void print_node(Node* node, int indent) {
     }
     printf("%*.s", indent * 4, "");
     if (node->token) {
-        printf("'%.*s' [%d]. ", node->token->length, node->token->tokenstart, node->token->length);
+        printf("'%.*s' [%ld]. ", (int) node->token->length, node->token->tokenstart, node->token->length);
     }
     printf("[%s] SUB CNT: %zu\n", node->type == -1 ? "NULL" : nodenames[node->type], node->size);
     if (node->size > 0) {
