@@ -3,6 +3,7 @@
 #include <stdlib.h>
 
 #define NO_SLOT (-1)
+#define INLINE_SLOT (-2)
 
 enum RuleType {
     RULE_TYPE_TOKEN,
