@@ -5,6 +5,7 @@
 #ifndef FLAME_COMMON_H
 #define FLAME_COMMON_H
 
+#include <stdint.h>
 #include <stddef.h>
 #include <stdio.h>
 #include <stdbool.h>
@@ -19,14 +20,14 @@ typedef enum {
 typedef ssize_t isize;
 typedef size_t usize;
 
-typedef char i8;
-typedef short i16;
-typedef int i32;
-typedef long i64;
+typedef int8_t i8;
+typedef int16_t i16;
+typedef int32_t i32;
+typedef int64_t i64;
 
-typedef unsigned char uchar, u8;
-typedef unsigned short ushort, u16;
-typedef unsigned int uint, u32;
-typedef unsigned long ulong, u64;
+typedef uint8_t uchar, u8;
+typedef uint16_t ushort, u16;
+typedef uint32_t uint, u32;
+typedef uint64_t ulong, u64;
 
 #endif /* FLAME_COMMON_H */
