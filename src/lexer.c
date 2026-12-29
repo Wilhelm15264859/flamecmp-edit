@@ -94,6 +94,7 @@ static enum KeywordType getKeyword ( const char* word, usize length) {
         {"catch",     5, KEYWORD_TYPE_CATCH},
         {"match",     5, KEYWORD_TYPE_MATCH},
         {"co",        2, KEYWORD_TYPE_COROUTINE},
+        {"return",    6, KEYWORD_TYPE_RETURN},
     };
     for (usize i = 0; i < sizeof(kws) / sizeof(kws[0]); i++) {
         if (kws[i].len == length && strncmp(word, kws[i].name, length) == 0) {

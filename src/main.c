@@ -41,6 +41,10 @@ int main ( int argc, const char* const argv[]) {
     Token* tokens = NULL;
     tokenize(file, len, &tokens, &tokenlength);
     
+    Node* node = NULL;
+    parse(tokens, tokenlength, &node);
+
+    if (node) free(node);
     free(file);
     free(tokens);
 
