@@ -103,7 +103,8 @@ enum NodeType {
     NODE_TYPE_CALL,
     NODE_TYPE_STRING_LITERAL,
     NODE_TYPE_NUMBER_LITERAL,
-    NODE_TYPE_TYPE_NAME
+    NODE_TYPE_TYPE_NAME,
+    NODE_TYPE_MAX
 };
 
 enum InstructionEnd {
