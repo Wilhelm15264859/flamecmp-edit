@@ -306,12 +306,12 @@ UnionMatchBody = Type '=>' ExecInstr;
 
 Using = "using" ["namespace"] Identifier {',' Identifier} ';'
 
-Function     = "fn" Privacy Inlining Identifier FnPatrameters [FnRetType] (ExecInstr | ';')
-Inlining     = ["inline" | "noinline"]
-FnParameters = '(' [FnParameter] {',' FnParamter} ')'
-FnParameter  = ((Identifier ':' Type) / Type) ['=' Expression]
+Function     = "fn" Privacy Inlining Identifier '(' FnParameters ')' [FnRetType] (ExecInstr | ';')
+Coroutine    = "co" Privacy Inlining Identifier '(' FnParameters ')' [FnRetType] (ExecInstr | ';')
 FnRetType    = '->' Type
-Coroutine    = "co" Privacy Inlining Identifier FnPatrameters [FnRetType] (ExecInstr | ';')
+FnParameters = [FnParameter] {',' FnParamter}
+FnParameter  = ((Identifier ':' Type) / Type) ['=' Expression]
+Inlining     = ["inline" | "noinline"]
 
 If    = "if" Condiition ExecInstr [Else]
 Else  = "else" ExecInstr
