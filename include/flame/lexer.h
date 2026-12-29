@@ -19,20 +19,25 @@ enum TokenType {
 
 enum KeywordType {
 	KEYWORD_TYPE_NONE = -1,
-	KEYWORD_TYPE_VAR = 0, // var
+	KEYWORD_TYPE_VAR, // var
 	KEYWORD_TYPE_STRUCT, // struct
 	KEYWORD_TYPE_UNION, // union
+	KEYWORD_TYPE_PACKED, // packed
+	KEYWORD_TYPE_PUBLIC, // public
+	KEYWORD_TYPE_PRIVATE, // private
 	KEYWORD_TYPE_IMPORT, // import
+	KEYWORD_TYPE_INLINE, // inline
+	KEYWORD_TYPE_NOINLINE, // noinline
 	KEYWORD_TYPE_IF, // if
 	KEYWORD_TYPE_ELSE, // else
 	KEYWORD_TYPE_WHILE, // while
 	KEYWORD_TYPE_FUNCTION, // fn
+	KEYWORD_TYPE_COROUTINE, // co
 	KEYWORD_TYPE_NAMESPACE, // namespace
 	KEYWORD_TYPE_USING, // using
 	KEYWORD_TYPE_TRY, // try
 	KEYWORD_TYPE_CATCH, // catch
 	KEYWORD_TYPE_MATCH, // match
-	KEYWORD_TYPE_COROUTINE, // co
 	KEYWORD_TYPE_RETURN, // return
 	KEYWORD_TYPE_MAX,
 };
@@ -129,7 +134,10 @@ typedef struct {
 extern "C" {
 #endif /* __cplusplus */
 
+enum KeywordType getKeyword ( const char* word, usize length);
+const char* token_type_name(const Token* t);
 void tokenize(const char* code, usize codelength, Token** ptokens, usize* length);
+
 #ifdef __cplusplus
 }
 #endif /* __cplusplus */

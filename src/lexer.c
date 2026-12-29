@@ -4,7 +4,32 @@
 #include "flame/lexer.h"
 #include "flame/common.h"
 #include "flame/error.h"
-
+static const struct {
+    const char* name;
+    usize len;
+    enum KeywordType kw;
+} keywords[KEYWORD_TYPE_MAX] = {
+	[KEYWORD_TYPE_VAR] = { "var", 3, KEYWORD_TYPE_VAR}, //
+	[KEYWORD_TYPE_STRUCT] = { "struct", 6, KEYWORD_TYPE_STRUCT}, //
+	[KEYWORD_TYPE_UNION] = { "union", 5, KEYWORD_TYPE_UNION}, //
+	[KEYWORD_TYPE_PACKED] = { "packed", 6, KEYWORD_TYPE_PACKED}, //
+	[KEYWORD_TYPE_PUBLIC] = { "public", 6, KEYWORD_TYPE_PUBLIC}, //
+	[KEYWORD_TYPE_PRIVATE] = { "private", 7, KEYWORD_TYPE_PRIVATE}, //
+	[KEYWORD_TYPE_IMPORT] = { "import", 6, KEYWORD_TYPE_IMPORT}, //
+	[KEYWORD_TYPE_INLINE] = { "inline", 6, KEYWORD_TYPE_INLINE}, //
+	[KEYWORD_TYPE_NOINLINE] = { "noinline", 8, KEYWORD_TYPE_NOINLINE}, //
+	[KEYWORD_TYPE_IF] = { "if", 2, KEYWORD_TYPE_IF}, //
+	[KEYWORD_TYPE_ELSE] = { "else", 4, KEYWORD_TYPE_ELSE}, //
+	[KEYWORD_TYPE_WHILE] = { "while", 5, KEYWORD_TYPE_WHILE}, //
+	[KEYWORD_TYPE_FUNCTION] = { "fn", 2, KEYWORD_TYPE_FUNCTION}, //
+	[KEYWORD_TYPE_COROUTINE] = { "co", 2, KEYWORD_TYPE_COROUTINE}, //
+	[KEYWORD_TYPE_NAMESPACE] = { "namespace", 9, KEYWORD_TYPE_NAMESPACE}, //
+	[KEYWORD_TYPE_USING] = { "using", 5, KEYWORD_TYPE_USING}, //
+	[KEYWORD_TYPE_TRY] = { "try", 3, KEYWORD_TYPE_TRY}, //
+	[KEYWORD_TYPE_CATCH] = { "catch", 5, KEYWORD_TYPE_CATCH}, //
+	[KEYWORD_TYPE_MATCH] = { "match", 5, KEYWORD_TYPE_MATCH}, //
+	[KEYWORD_TYPE_RETURN] = { "return", 6, KEYWORD_TYPE_RETURN}, //
+};
 struct {
     usize line, column;
     const char* currstr;
@@ -76,32 +101,6 @@ static status_t consume_comment_block(Token* token, const char** pline, usize* l
     token->type = -1;
     token->length = cursorpos - start;
     return done ? OK : LEXER_FAIL;
-}
-
-static enum KeywordType getKeyword ( const char* word, usize length) {
-    static const struct { const char* name; usize len; enum KeywordType kw; } kws[] = {
-        {"var",       3, KEYWORD_TYPE_VAR},
-        {"struct",    6, KEYWORD_TYPE_STRUCT},
-        {"union",     5, KEYWORD_TYPE_UNION},
-        {"import",    6, KEYWORD_TYPE_IMPORT},
-        {"if",        2, KEYWORD_TYPE_IF},
-        {"else",      4, KEYWORD_TYPE_ELSE},
-        {"while",     5, KEYWORD_TYPE_WHILE},
-        {"fn",        2, KEYWORD_TYPE_FUNCTION},
-        {"namespace", 9, KEYWORD_TYPE_NAMESPACE},
-        {"using",     5, KEYWORD_TYPE_USING},
-        {"try",       3, KEYWORD_TYPE_TRY},
-        {"catch",     5, KEYWORD_TYPE_CATCH},
-        {"match",     5, KEYWORD_TYPE_MATCH},
-        {"co",        2, KEYWORD_TYPE_COROUTINE},
-        {"return",    6, KEYWORD_TYPE_RETURN},
-    };
-    for (usize i = 0; i < sizeof(kws) / sizeof(kws[0]); i++) {
-        if (kws[i].len == length && strncmp(word, kws[i].name, length) == 0) {
-            return kws[i].kw;
-        }
-    }
-    return KEYWORD_TYPE_NONE;
 }
 
 static void parseident(Token* token, const char* code, usize length, usize cursorpos) {
@@ -496,6 +495,16 @@ void tokenize(const char* code, usize codelength, Token** ptokens, usize* length
     list_tokens(*ptokens, *length);
 }
 
+enum KeywordType getKeyword ( const char* word, usize length) {
+
+    for (usize i = 0; i < KEYWORD_TYPE_MAX; i++) {
+        if (keywords[i].len == length && strncmp(word, keywords[i].name, length) == 0) {
+            return keywords[i].kw;
+        }
+    }
+    return KEYWORD_TYPE_NONE;
+}
+
 static inline bool is_kw(const Token* t, enum KeywordType kw) {
     return t->type == TOKEN_TYPE_IDENTIFIER && t->keyword == kw;
 }
@@ -507,7 +516,7 @@ static inline bool is_any_kw(const Token* t) {
     return t->type == TOKEN_TYPE_IDENTIFIER && t->keyword != KEYWORD_TYPE_NONE;
 }
 
-static const char* token_type_name(const Token* t) {
+const char* token_type_name(const Token* t) {
     if (is_any_kw(t)) return "KEYWORD";
     switch (t->type) {
         case TOKEN_TYPE_IDENTIFIER: return "IDENT";
