@@ -6,13 +6,6 @@
 
 Vector scopes;
 
-static Node* getNode(Node* node, usize index) {
-    return node->nodes + index;
-}
-
-void addType(const char* name, Type* type) {
-    unorderedMapInsert(((Scope*)vectorBack(scopes))->types, name, type);
-}
 static const struct {
     const char* name;
     Type type;
@@ -38,6 +31,15 @@ static const struct {
     {"f128", {TYPE_KIND_PRIMITIVE, .primitive = PT_f128}},
     {"fsize", {TYPE_KIND_PRIMITIVE, .primitive = PT_fsize}},
 };
+
+static Node* getNode(Node* node, usize index) {
+    return node->nodes + index;
+}
+
+void addType(const char* name, Type* type) {
+    unorderedMapInsert(((Scope*)vectorBack(scopes))->types, name, type);
+}
+
 void codegen(Node* program) {
     scopes = vectorNew();
     pushScope();
@@ -47,6 +49,7 @@ void codegen(Node* program) {
     }
 
     expectNode(program, NODE_TYPE_PROGRAM);
+    parseProgram(program);
 
     popScope();
 }
