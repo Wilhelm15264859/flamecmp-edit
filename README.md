@@ -10,9 +10,10 @@
 * [2.2.2. Ссылка](#222-ссылка)
 * [2.2.3. Массив (модификатор типа)](#223-массив-модификатор-типа)
 * [2.3. Переменные](#23-переменные)
-* [2.4. Литеральные Значения](#24-литеральные-начения)
+* [2.4. Литеральные значения](#24-литеральные-значения)
 * [2.4.1. Числовые значения](#241-числовые-значения)
 * [2.4.2. Строковые значения](#242-строковые-значения)
+* [Приложение А. Грамматика (на EBNF)](#приложение-a-грамматика-на-ebnf)
 
 ## 1. Вступление
 
@@ -101,6 +102,7 @@
 перменной, опицональным заданием типа переменное, и обязательной инициализацией.
 
 **пример**:
+
 ```Flame
 var variable_name: &[]u8 = "initial value";
 var variable_name = "without explicit type";
@@ -226,7 +228,6 @@ var variable_name = "without explicit type";
 | `>>=` | Делает побитовый сдвиг вправо первого операнда на второй операнд | Тип не меняет |
 | `=` | Копирует второй операнд в первый | Тип не меняет |
 
-
 Каждая из выше перечисленных операций может быть перегружена, в следствие чего действия, выходные результаты и их типы, могут меняться.
 Подробнее о перегрузках операции можно прочитать в разделе перегрузок операторов.
 
@@ -250,7 +251,7 @@ var variable_name = "without explicit type";
 2. `+, -`
 3. `<<, >>`
 4. `<, >, >=, <=`
-5. `==, `!=`
+5. `==`, `!=`
 6. `&`
 7. `^`
 8. `|`
@@ -261,3 +262,138 @@ var variable_name = "without explicit type";
 При равном приоритете операции с 1 по 10 группируются слева направо (Например:
 `a + b + c -> (a + b) + c`). 11-операции группируются справа налево (Например:
 `a = b = c -> a = (b = c)`), и возвращают всегда правый операнд.
+
+## Приложение A. Грамматика (на EBNF)
+
+```EBNF
+Program = Node*
+Node    = DeclInstruction | ExecInstruction
+
+DeclInstr = Struct  | Union | Using | Function   | Coroutine
+ExecInstr = VarDecl | If    | While | BraceScope | ParenScope | Try | Match | Expression
+
+Struct      = "struct" Privacy IsPacked Identifier (StructType | ';')
+IsPacked    = ["packed"]
+StructField = ((Identifier ':' Type) | Type) ['=' Expression]
+
+Privacy = ["public" / "private"]
+
+Identifier = Name {'::' Name}
+Name = #буковки
+
+Union     = "union" Privacy Identifier (UnionBody | ';')
+UnionBody = '{' [UnionType] {',' UnionType} '}'
+
+VarDecl = "var" Identifier [':' Type] '=' Expression
+
+Type       = BufferType | Pointer | Reference | StructType | Tuple | TypeName | FnType
+BufferType = '[' [Expression] ']' Type
+Pointer    = "'" Type
+Reference  = '&' Type
+StructType = '{' [StructField] {',' StructField} '}'
+Tuple      = '(' [Type] (',' Type) ')'
+FnType     = "fn" '(' [Type] (',' Type) ')' ['->' Type]
+
+Match = "match" ValueMatch | UnionMatch
+
+ValueMatch        = '(' Expression ')' ValueMatchBody
+ValueMatchBody    = '{' ValuePatternMatch {ValuePatternMatch} '}'
+ValuePatternMatch = Expression '=>' ExecInstr
+
+UnionMatch     = '[' Expression ']' UnionMatchBody
+UnionMatchBody = '{' UnionMatchBody {UnionMatchBody} '}'
+UnionMatchBody = Type '=>' ExecInstr;
+
+Using = "using" ["namespace"] Identifier {',' Identifier} ';'
+
+Function     = "fn" Privacy Inlining Identifier '(' FnParameters ')' [FnRetType] (ExecInstr | ';')
+Coroutine    = "co" Privacy Inlining Identifier '(' FnParameters ')' [FnRetType] (ExecInstr | ';')
+FnRetType    = '->' Type
+FnParameters = [FnParameter] {',' FnParamter}
+FnParameter  = ((Identifier ':' Type) / Type) ['=' Expression]
+Inlining     = ["inline" | "noinline"]
+
+If    = "if" Condiition ExecInstr [Else]
+Else  = "else" ExecInstr
+While = "while" Condition ExecInstr
+
+Condition = VarDecl | Expression
+
+BraceSceope = '{' {Node} '}'
+ParenScope  = '(' {Node} ')'
+
+Try   = "try" ExecInstr Catch
+Catch = "catch" '(' Identifier ')' UnionMatchBody
+
+Expression = ExprStep1 ';'
+
+ExprStep1     =  ExprAddEquals | ExprSubEquals |
+                 ExprShlEquals | ExprShrEquals | ExprAndEquals | ExprOrEquals | ExprXorEquals |
+                 ExprMulEquals | ExprDivEquals | ExprModEquals | ExprMov | ExprStep2
+
+ExprAddEquals =  ExprStep2 '+=' ExprStep1
+ExprSubEquals =  ExprStep2 '-=' ExprStep1
+ExprShlEquals =  ExprStep2 '<<=' ExprStep1
+ExprShrEquals =  ExprStep2 '>>=' ExprStep1
+ExprAndEquals =  ExprStep2 '&=' ExprStep2
+ExprOrEquals  =  ExprStep2 '|=' ExprStep1
+ExprXorEquals =  ExprStep2 '^=' ExprStep1
+ExprMulEquals =  ExprStep2 '*=' ExprStep1
+ExprDivEquals =  ExprStep2 '/=' ExprStep1
+ExprModEquals =  ExprStep2 '%=' ExprStep1
+ExprMov       =  ExprStep2 '='  ExprStep1
+
+ExprStep2 = ExprLOr | ExprStep3
+ExprLOr   = ExprStep2 '||' ExprStep3
+
+ExprStep3 = ExprLAnd | ExprStep4
+ExprLAnd  = ExprStep3 '&&' ExprStep4
+
+ExprStep4 = ExprOr | ExprStep5
+ExprOr    = ExprStep4 '|' ExprStep5
+
+ExprStep5 = ExprXor | ExprStep6
+ExprXor   = ExprStep5 '^' ExprStep6
+
+ExprStep6 = ExprAnd | ExprStep7
+ExprAnd   = ExprStep6 '&' ExprStep7
+
+ExprStep7     = ExprEquals | ExprNotEquals | ExprStep8
+ExprEquals    = ExprStep7 '==' ExprStep8
+ExprNotEquals = ExprStep7 '!=' ExprStep8
+
+ExprStep8    = ExprLess | ExprGreater | ExprELess | ExprEGreater | ExprStep9
+ExprLess     = ExprStep8 '<'  ExprStep9
+ExprGreater  = ExprStep8 '>'  ExprStep9
+ExprELess    = ExprStep8 '<=' ExprStep9
+ExprEGreater = ExprStep8 '>=' ExprStep9
+
+ExprStep9 = ExprShl | ExprShr | ExprStep10
+ExprShl   = ExprStep9 '<<' ExprStep10
+ExprShr   = ExprStep9 '>>' ExprStep10
+
+ExprStep10 = ExprAdd | ExprSub | ExprStep11
+ExprAdd    = ExprStep10 '+' ExprStep11
+ExprSub    = ExprStep10 '-' ExprStep11
+
+ExprStep11 <- ExprMul | ExprDiv | ExprMod | Operand
+ExprMul    <- ExprStep11 '*' Operand
+ExprDiv    <- ExprStep11 '/' Operand
+ExprMod    <- ExprStep11 '%' Operand
+
+Operand    = GetAddress | PreInc | PreDec | PostfixUnary
+GetAddress = '&' Operand
+PreInc     = '++' Operand
+PreDec     = '--' Operand
+
+PostfixUnary = Dereference | GetElement | GetField | Call | Value
+Dereference  = PostfixUnary "'"
+GetElement   = PostfixUnary '[' ExecInstr {',' ExecInstr} ']'
+GetField     = PostfixUnary '.' Identifier
+Call         = PostfixUnary '(' ExecInstr {',' ExecInstr} ')'
+
+Value = StringLiteral | NumberLitereal | TypeName
+StringLiteral = #"строка"
+NumberLiteral = #циферки
+TypeName = Identifier
+```
