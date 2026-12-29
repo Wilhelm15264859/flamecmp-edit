@@ -34,21 +34,26 @@ struct RuleUnit {
         struct {
             usize rule_count;
             struct RuleUnit* rules;
-        } oneof;
+        } firstof;
     };
     i32 slot;
     enum NodeType nodetype;
 };
 
 struct ParseRule {
+    enum NodeType type;
     i32 slotcount;
     i32 length;
     const struct RuleUnit* units;
 };
 enum Rule {
     RULE_STMTS,
+    RULE_STMT,
     RULE_FUNCTION,
-    RULE_FUNCTION_ARG,
+    RULE_FUNCTION_PARAM,
+    RULE_TYPED_IDENT,
+    RULE_TYPE,
+    RULE_ASSIGN,
     RULE_MAX,
 };
 
@@ -60,31 +65,103 @@ struct State {
 
 static const char* rulenames[RULE_MAX] = {
     [RULE_STMTS] = "STMTS",
+    [RULE_STMT] = "STMT",
     [RULE_FUNCTION] = "FUNCTION",
-    [RULE_FUNCTION_ARG] = "FUNCTION_ARG",
+    [RULE_FUNCTION_PARAM] = "FUNCTION_PARAM",
+    [RULE_TYPED_IDENT] = "TYPED_IDENT", 
+    [RULE_TYPE] = "TYPE", 
+    [RULE_ASSIGN] = "ASSIGN", 
 }; 
+
+static const char* nodenames[NODE_TYPE_MAX] = {
+    [NODE_TYPE_PROGRAM] = "PROGRAM",
+    [NODE_TYPE_EXEC_INSTRUCTION] = "EXEC_INSTRUCTION",
+    [NODE_TYPE_DECL_INSTRUCTION] = "DECL_INSTRUCTION",
+    [NODE_TYPE_STRUCT] = "STRUCT",
+    [NODE_TYPE_UNION] = "UNION",
+    [NODE_TYPE_VAR_DECL] = "VAR_DECL",
+    [NODE_TYPE_IDENTIFIER] = "IDENTIFIER",
+    [NODE_TYPE_TYPE] = "TYPE",
+    [NODE_TYPE_REFRENCE] = "REFRENCE",
+    [NODE_TYPE_POINTER] = "POINTER",
+    [NODE_TYPE_BUFFER] = "BUFFER",
+    [NODE_TYPE_BUFFER_REFRENCE] = "BUFFER_REFRENCE",
+    [NODE_TYPE_TYPE_NAME] = "TYPE_NAME",
+    [NODE_TYPE_FN_TYPE] = "FN_TYPE",
+    [NODE_TYPE_TUPLE] = "TUPLE",
+    [NODE_TYPE_STRUCT_TYPE] = "STRUCT_TYPE",
+    [NODE_TYPE_FIELD_OR_NAMED_TYPE] = "FIELD_OR_NAMED_TYPE",
+    [NODE_TYPE_NAMED_TYPE] = "NAMED_TYPE",
+    [NODE_TYPE_VALUE_MATCH] = "VALUE_MATCH",
+    [NODE_TYPE_VALUE_MATCH_BODY] = "VALUE_MATCH_BODY",
+    [NODE_TYPE_VALUE_PATTERN_MATCH] = "VALUE_PATTERN_MATCH",
+    [NODE_TYPE_VALUE_PATTERN_DEFAULT] = "VALUE_PATTERN_DEFAULT",
+    [NODE_TYPE_UNION_MATCH] = "UNION_MATCH",
+    [NODE_TYPE_UNION_MATCH_BODY] = "UNION_MATCH_BODY",
+    [NODE_TYPE_UNION_PATTERN_MATCH] = "UNION_PATTERN_MATCH",
+    [NODE_TYPE_UNION_PATTERN_DEFAULT] = "UNION_PATTERN_DEFAULT",
+    [NODE_TYPE_TRY] = "TRY",
+    [NODE_TYPE_CATCH] = "CATCH",
+    [NODE_TYPE_NAMESPACE] = "NAMESPACE",
+    [NODE_TYPE_USING] = "USING",
+    [NODE_TYPE_USING_NAMESPACE] = "USING_NAMESPACE",
+    [NODE_TYPE_FUNCTION] = "FUNCTION",
+    [NODE_TYPE_FUNCTION_PARAMETERS] = "FUNCTION_PARAMETERS",
+    [NODE_TYPE_FUNCTION_RETURN] = "FUNCTION_RETURN",
+    [NODE_TYPE_FUNCTION_PARAMETER] = "FUNCTION_PARAMETER",
+    [NODE_TYPE_INIT] = "INIT",
+    [NODE_TYPE_COROUTINE] = "COROUTINE",
+    [NODE_TYPE_EXPRESSION] = "EXPRESSION",
+    [NODE_TYPE_EXPRESSION_ADD] = "EXPRESSION_ADD",
+    [NODE_TYPE_WHILE] = "WHILE",
+    [NODE_TYPE_IF] = "IF",
+    [NODE_TYPE_ELSE] = "ELSE",
+    [NODE_TYPE_BRACE_SCOPE] = "BRACE_SCOPE",
+    [NODE_TYPE_PAREN_SCOPE] = "PAREN_SCOPE",
+    [NODE_TYPE_BRACKET] = "BRACKET",
+    [NODE_TYPE_VOID] = "VOID",
+};
+
 static const struct ParseRule rules[RULE_MAX] = {
-    [RULE_STMTS] = {1, 1, (struct RuleUnit[1]) {
+    [RULE_STMTS] = {NODE_TYPE_PROGRAM, 1, 1, (struct RuleUnit[1]) {
         { RULE_TYPE_CHAIN, .chain = {(enum TokenType) -1, -1, RULE_FUNCTION}, .slot = INLINE_SLOT }
     }},
-    [RULE_FUNCTION] = {2, 6, (struct RuleUnit[6]) {
+    [RULE_STMT] = {NODE_TYPE_EXEC_INSTRUCTION, 1, 1, (struct RuleUnit[1]) {{ RULE_TYPE_FIRSTOF, .firstof = {.rule_count = 1, .rules = (struct RuleUnit[1]) {
+        { RULE_TYPE_NODE, .rule = { RULE_FUNCTION }, .slot = 0}
+    }}, .slot = 0 }}},
+    [RULE_FUNCTION] = {NODE_TYPE_FUNCTION, 2, 6, (struct RuleUnit[6]) {
         {RULE_TYPE_TOKEN, .token = {.type = TOKEN_TYPE_IDENTIFIER, .subtype = KEYWORD_TYPE_FUNCTION}, .slot = NO_SLOT},
         {RULE_TYPE_TOKEN, .token = {.type = TOKEN_TYPE_IDENTIFIER, .subtype = -1}, .optional = false, .slot = 0},
         {RULE_TYPE_TOKEN, .token = {.type = TOKEN_TYPE_BRACKET, .subtype = BRACKET_TYPE_ROUND_OPEN}, .slot = NO_SLOT},
-        {RULE_TYPE_CHAIN, .chain = {TOKEN_TYPE_DELIMITER, DELIMETER_TYPE_COMMA, .ruleidx = RULE_FUNCTION_ARG}, .optional = true, .slot = 1},
+        {RULE_TYPE_CHAIN, .chain = {        TOKEN_TYPE_DELIMITER, DELIMETER_TYPE_COMMA, .ruleidx = RULE_FUNCTION_PARAM}, .optional = true, .slot = 1},
         {RULE_TYPE_TOKEN, .token = {.type = TOKEN_TYPE_BRACKET, .subtype = BRACKET_TYPE_ROUND_CLOSE}, .slot = NO_SLOT},
         {RULE_TYPE_TOKEN, .token = {.type = TOKEN_TYPE_DELIMITER, .subtype = DELIMETER_TYPE_SEMICOLON}, .slot = NO_SLOT},
     }},
-    [RULE_FUNCTION_ARG] = {2, 3, (struct RuleUnit[3]) {
+    [RULE_FUNCTION_PARAM] = {NODE_TYPE_FUNCTION_PARAMETER, 2, 2, (struct RuleUnit[2]) {
+        {RULE_TYPE_NODE, .rule = {RULE_TYPED_IDENT}, .slot = 0},
+        {RULE_TYPE_NODE, .rule = {RULE_ASSIGN}, .optional = true, .slot = 1},
+    }},
+    [RULE_ASSIGN] = {-1, 1, 2, (struct RuleUnit[2]) {
+        {RULE_TYPE_TOKEN, .token = {.type = TOKEN_TYPE_OPERATOR, .subtype = OPERATOR_TYPE_EQUAL}, .slot = NO_SLOT},
+        {RULE_TYPE_TOKEN, .token = {.type = TOKEN_TYPE_NUMBER, .subtype = NUMBER_TYPE_DECIMAL}, .slot = 0}
+    }},
+    [RULE_TYPED_IDENT] = {-1, 2, 3, (struct RuleUnit[3]) {
         {RULE_TYPE_TOKEN, .token = {.type = TOKEN_TYPE_IDENTIFIER, .subtype = -1}, .slot = 0},
         {RULE_TYPE_TOKEN, .token = {.type = TOKEN_TYPE_DELIMITER, .subtype = DELIMETER_TYPE_COLON}, .optional = false, .slot = NO_SLOT},
-        {RULE_TYPE_TOKEN, .token = {.type = TOKEN_TYPE_IDENTIFIER, .subtype = -1}, .slot = 1},
+        {RULE_TYPE_NODE, .rule = {RULE_TYPE}, .slot = 1},
     }},
+    [RULE_TYPE] = {NODE_TYPE_TYPE, 1, 1, (struct RuleUnit[1]) {
+        {RULE_TYPE_TOKEN, .token = {.type = TOKEN_TYPE_IDENTIFIER, .subtype = -1}, .slot = 0},
+    }}
+    
 };
 
 static int parse_token(struct State* state, struct RuleUnit unit, Node* outnode);
+static int parse_firstof(struct State* state, struct RuleUnit unit, Node* outnode);
 static int parse_chain(struct State* state, struct RuleUnit unit, usize ruleidx, Node* outnode);
 static int parse_rule(struct State* state, usize ruleid, Node* node);
+
+static int parse_rule_unit(struct State* state, const struct RuleUnit* unit, Node* outnode);
 
 static int parse_token(struct State* state, struct RuleUnit unit, Node* outnode) {
 
@@ -145,7 +222,6 @@ static int parse_chain(struct State* state, struct RuleUnit unit, usize ruleidx,
         size_t off = nodeoff - nodes;
         // printf("[%zu] CHAIN_ELEM: %*s\n", off, (int) currenttoken->length, currenttoken->tokenstart);
         if (off % 4 == 0 && nodeoff != nodes) {
-            printf("Realloc!!!\n");
             capacity += 4;
             nodes = realloc(nodes, capacity * sizeof(struct Node));
             nodeoff = nodes + off;
@@ -160,7 +236,65 @@ static int parse_chain(struct State* state, struct RuleUnit unit, usize ruleidx,
     }
     return OK;
 }
-
+static int parse_firstof(struct State* state, struct RuleUnit unit, Node* outnode) {
+    int rc = FAIL;
+    usize rulecount = unit.firstof.rule_count;
+    for (usize i = 0; i < rulecount && rc == FAIL; i++) {
+        rc = parse_rule_unit(state, unit.firstof.rules + i, outnode);
+        // parse_rule(state, unit.firstof.rules[i]);
+    }
+    return rc;
+}
+static int parse_rule_unit(struct State* state, const struct RuleUnit* unit, Node* outnode) {
+    int rc = OK;
+    Node* slot = NULL;
+    switch (unit->type) {
+    case RULE_TYPE_TOKEN:
+        if (unit->slot >= 0) {
+            slot = outnode->nodes + unit->slot;
+        } else slot = NULL;
+        if (parse_token(state, *unit, slot) != 0 && unit->optional == false) {
+            rc = FAIL;
+        }
+        break;
+    case RULE_TYPE_FIRSTOF:
+        if (unit->slot == INLINE_SLOT) {
+            free(outnode->nodes); 
+            usize parent_type = outnode->type;
+            rc = parse_firstof(state, *unit, outnode);
+            outnode->type = parent_type;
+        } else {
+            Node* slot = (unit->slot >= 0) ? (outnode->nodes + unit->slot) : NULL;
+            rc = parse_firstof(state, *unit, slot);
+        }
+        break;
+    case RULE_TYPE_CHAIN:
+        if (unit->slot == INLINE_SLOT) {
+            free(outnode->nodes); 
+            usize parent_type = outnode->type;
+            rc = parse_chain(state, *unit, unit->chain.ruleidx, outnode);
+            outnode->type = parent_type;
+        } else {
+            Node* slot = (unit->slot >= 0) ? (outnode->nodes + unit->slot) : NULL;
+            rc = parse_chain(state, *unit, unit->chain.ruleidx, slot);
+        }
+        break;
+    case RULE_TYPE_NODE:
+        if (unit->slot >= 0) {
+            slot = outnode->nodes + unit->slot;
+        } else slot = NULL;
+        rc = parse_rule(state, unit->rule.ruleidx, slot);
+        if (rc == FAIL && unit->optional) {
+            rc = OK;
+            if (slot) {
+                slot->type = -1;
+                slot->size = 0;
+            }
+        }
+        break;
+    }
+    return rc;
+}
 static int parse_rule(struct State* state, usize ruleid, Node* node) {
     // printf("PARSE_RULE\n");
     int rc = OK;
@@ -169,65 +303,26 @@ static int parse_rule(struct State* state, usize ruleid, Node* node) {
     const struct RuleUnit* units = rule->units;
     node->size = rule->slotcount;
     node->nodes = calloc(node->size, sizeof(Node));
-    node->type = ruleid;
-    Node* slot = NULL;
+    node->type = rule->type;
     for (int i = 0; i < rule->length && rc == OK; i++) {
-        switch (units[i].type) {
-        case RULE_TYPE_TOKEN:
-            // printf("RULE_TYPE_TOKEN\n");
-            if (units[i].slot >= 0) {
-                slot = node->nodes + units[i].slot;
-            } else slot = NULL;
-            if (parse_token(state, units[i], slot) != 0 && units[i].optional == false) {
-                rc = FAIL;
-                // error("Unexpected token",
-                //     currenttoken->linestart,
-                //     currenttoken->line,
-                //     currenttoken->column + currenttoken->length + 1,
-                //     currenttoken->length + 1
-                // );
-            }
-            break;
-        case RULE_TYPE_CHAIN:
-            // printf("RULE_TYPE_CHAIN\n");
-            if (units[i].slot == INLINE_SLOT) {
-                // Освобождаем пустой массив слотов, созданный в начале parse_rule
-                free(node->nodes); 
-                // Пишем элементы цепочки прямо в текущий узел (сохраняя его тип RULE_STMTS)
-                usize parent_type = node->type;
-                rc = parse_chain(state, units[i], units[i].chain.ruleidx, node);
-                node->type = parent_type;
-            } else {
-                Node* slot = (units[i].slot >= 0) ? (node->nodes + units[i].slot) : NULL;
-                rc = parse_chain(state, units[i], units[i].chain.ruleidx, slot);
-;
-            }
-            rc = parse_chain(state, units[i], units[i].chain.ruleidx, slot);
-            break;
-        case RULE_TYPE_NODE:
-            // printf("RULE_TYPE_NODE\n");
-            if (units[i].slot >= 0) {
-                slot = node->nodes + units[i].slot;
-            } else slot = NULL;
-            rc = parse_rule(state, units[i].rule.ruleidx, slot);
-            break;
-        }
+        rc = parse_rule_unit(state, units + i, node);
     }
     return rc;
 }
 
 static void print_node(Node* node, int indent) {
-    for (int i = 0; i < indent; i++) {
-        printf("\t");
-    }
     if (node == NULL) {
-        printf("(VOID)\n");
         return;
-    } else if (node->type > RULE_MAX) return;
+    } 
+    if (node->type == (enum NodeType)-1 && node->token == NULL && node->size == 0) {
+        printf("%*.s(EMPTY)\n", indent * 4, "");
+        return;
+    }
+    printf("%*.s", indent * 4, "");
     if (node->token) {
         printf("'%.*s' [%d]. ", node->token->length, node->token->tokenstart, node->token->length);
     }
-    printf("[%s] NODE_TYPE: %d. SUB: %zu\n", rulenames[node->type], node->type, node->size);
+    printf("[%s] SUB CNT: %zu\n", node->type == -1 ? "NULL" : nodenames[node->type], node->size);
     if (node->size > 0) {
         for (int i = 0; i < node->size; i++) {
             print_node(node->nodes + i, indent + 1);
@@ -237,7 +332,6 @@ static void print_node(Node* node, int indent) {
 
 void parse(Token* tokens, usize length, Node** out_node) {
     if (!out_node) error("No output procided", NULL, 0, 0, 0);
-    // printf("PARSE ENTER\n");
     struct State state = {
         .tokens = tokens,
         .length = length,
@@ -246,7 +340,7 @@ void parse(Token* tokens, usize length, Node** out_node) {
     Node* rootnode = calloc(1, sizeof(Node));
     int err = parse_rule(&state, 0, rootnode);
     if (err != OK) {
-        const Token* token = state.tokens = state.cursor;
+        const Token* token = state.tokens + state.cursor;
         error("Unexcpected token\n", token->linestart, token->line, token->length, token->length);
     }
     print_node(rootnode, 0);
