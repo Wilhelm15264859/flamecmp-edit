@@ -278,7 +278,7 @@ Program = Node*
 Node    = DeclInstruction | ExecInstruction
 
 DeclInstr = Struct  | Union | Using | Function   | Coroutine
-ExecInstr = VarDecl | If    | While | BraceScope | ParenScope | Try | Match | Expression
+ExecInstr = VarDecl | If    | While | BraceScope | ParenScope | Try | Match | StmtExpression
 
 OptionalType      = [':' Type]
 OptionalInit      = ['=' Expression]
@@ -297,7 +297,7 @@ Name = #буковки
 Union     = "union" Access Identifier (UnionBody | ';')
 UnionBody = '{' [OptionalNamedType] {',' OptionalNamedType} '}'
 
-VarDecl = "var" Identifier OptionalType '=' Expression
+VarDecl = "var" Identifier OptionalType '=' StmtExpression
 
 Type       = BufferType | Pointer | Reference | StructType | Tuple | TypeName | FnType
 BufferType = '[' [Expression] ']' Type
@@ -338,7 +338,8 @@ ParenScope  = '(' {Node} ')'
 Try   = "try" ExecInstr Catch
 Catch = "catch" '(' Identifier ')' UnionMatchBody
 
-Expression = ExprStep1 ';'
+StmtExpression = Expression ';'
+Expression = ExprStep1
 
 ExprStep1     =  ExprAddEquals | ExprSubEquals |
                  ExprShlEquals | ExprShrEquals | ExprAndEquals | ExprOrEquals | ExprXorEquals |

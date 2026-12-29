@@ -1,0 +1,7 @@
+fn public sin(x: f64) -> f64 {
+    var x2: f64 = x * x;
+    var x3: f64 = x * x2;
+    var x5: f64 = x3 * x2;
+    var x7: f64 = x5 * x2;
+    return x - x3 / 6.0 + x5 / 120.0 - x7 / 5040.0;
+}

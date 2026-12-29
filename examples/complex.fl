@@ -18,7 +18,7 @@ union public Result {
 }
 
 // 2. Корутины и функции с разными модификаторами и сложными типами
-co private noinline generator(limit: i32 = 10, callback: fn(i32, &bool) -> i32) -> 'i32 {
+co private generator(limit: i32 = 10, callback: fn(i32, &bool) -> i32) -> 'i32 {
     var counter: i32 = 0;
     while counter < limit {
         counter += 1;
