@@ -4,6 +4,8 @@
 #include "flame/common.h"
 #include <stddef.h>
 
+#define TOKEN_SUBTYPE_ANY (-2)
+
 enum TokenType {
 	TOKEN_TYPE_NONE = -1,
 	TOKEN_TYPE_NUMBER = 0,
