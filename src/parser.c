@@ -21,9 +21,7 @@ struct RuleUnit {
             enum TokenType type;
             i32 subtype;
         } token;
-        struct {
-            i32 ruleidx;
-        } rule;
+        i32 rule;
         struct {
             // -1 -1 X to X X X X, where X can be a = 2; or b = 3; or c = (5 - 2);
             // a b X for X a-b X a-b X
@@ -155,63 +153,67 @@ static const char* nodenames[NODE_TYPE_MAX] = {
 };
 
 static const struct ParseRule rules[NODE_TYPE_MAX] = {
-    [NODE_TYPE_PROGRAM] = {1, 1, (struct RuleUnit[1]) {
+    [NODE_TYPE_PROGRAM] = {0, 1, (struct RuleUnit[1]) {
         { RULE_TYPE_CHAIN, .chain = {(enum TokenType) -1, -1, NODE_TYPE_NODE}, .slot = INLINE_SLOT }
     }},
-    [NODE_TYPE_NODE] = {1, 1, (struct RuleUnit[1]) {{ RULE_TYPE_FIRSTOF, .firstof = {.rule_count = 2, .rules = (struct RuleUnit[2]) {
-        { RULE_TYPE_NODE, .rule = {NODE_TYPE_DECL_INSTR}, .slot = 0 },
-        { RULE_TYPE_NODE, .rule = {NODE_TYPE_EXEC_INSTR}, .slot = 0 },
+    [NODE_TYPE_NODE] = {0, 1, (struct RuleUnit[1]) {{ RULE_TYPE_FIRSTOF, .firstof = {.rule_count = 2, .rules = (struct RuleUnit[2]) {
+        { RULE_TYPE_NODE, .rule = NODE_TYPE_DECL_INSTR, .slot = INLINE_SLOT },
+        { RULE_TYPE_NODE, .rule = NODE_TYPE_EXEC_INSTR, .slot = INLINE_SLOT },
     }}, .slot = 0 }}},
-    [NODE_TYPE_DECL_INSTR] = {1, 1, (struct RuleUnit[1]) {{RULE_TYPE_FIRSTOF, .firstof = {5, (struct RuleUnit[5]) {
-        { RULE_TYPE_NODE, .rule = {NODE_TYPE_STRUCT}, .slot = INLINE_SLOT },
-        { RULE_TYPE_NODE, .rule = {NODE_TYPE_UNION}, .slot = INLINE_SLOT },
-        { RULE_TYPE_NODE, .rule = {NODE_TYPE_USING}, .slot = INLINE_SLOT },
-        { RULE_TYPE_NODE, .rule = {NODE_TYPE_FUNCTION}, .slot = INLINE_SLOT },
-        { RULE_TYPE_NODE, .rule = {NODE_TYPE_COROUTINE}, .slot = INLINE_SLOT },
+    [NODE_TYPE_DECL_INSTR] = {0, 1, (struct RuleUnit[1]) {{RULE_TYPE_FIRSTOF, .firstof = {5, (struct RuleUnit[5]) {
+        { RULE_TYPE_NODE, .rule = NODE_TYPE_STRUCT, .slot = INLINE_SLOT },
+        { RULE_TYPE_NODE, .rule = NODE_TYPE_UNION, .slot = INLINE_SLOT },
+        { RULE_TYPE_NODE, .rule = NODE_TYPE_USING, .slot = INLINE_SLOT },
+        { RULE_TYPE_NODE, .rule = NODE_TYPE_FUNCTION, .slot = INLINE_SLOT },
+        { RULE_TYPE_NODE, .rule = NODE_TYPE_COROUTINE, .slot = INLINE_SLOT },
     }}}}},
     [NODE_TYPE_EXEC_INSTR] = {1, 1, (struct RuleUnit[1]) {{RULE_TYPE_FIRSTOF, .firstof = {8, (struct RuleUnit[8]) {
-        { RULE_TYPE_NODE, .rule = {NODE_TYPE_VAR_DECL}, .slot = 0 },
-        { RULE_TYPE_NODE, .rule = {NODE_TYPE_IF}, .slot = 0 },
-        { RULE_TYPE_NODE, .rule = {NODE_TYPE_WHILE}, .slot = 0 },
-        { RULE_TYPE_NODE, .rule = {NODE_TYPE_BRACE_SCOPE}, .slot = 0 },
-        { RULE_TYPE_NODE, .rule = {NODE_TYPE_PAREN_SCOPE}, .slot = 0 },
-        { RULE_TYPE_NODE, .rule = {NODE_TYPE_TRY}, .slot = 0 },
-        { RULE_TYPE_NODE, .rule = {NODE_TYPE_MATCH}, .slot = 0 },
-        { RULE_TYPE_NODE, .rule = {NODE_TYPE_EXPRESSION}, .slot = 0 },
+        { RULE_TYPE_NODE, .rule = NODE_TYPE_VAR_DECL, .slot = 0 },
+        { RULE_TYPE_NODE, .rule = NODE_TYPE_IF, .slot = 0 },
+        { RULE_TYPE_NODE, .rule = NODE_TYPE_WHILE, .slot = 0 },
+        { RULE_TYPE_NODE, .rule = NODE_TYPE_BRACE_SCOPE, .slot = 0 },
+        { RULE_TYPE_NODE, .rule = NODE_TYPE_PAREN_SCOPE, .slot = 0 },
+        { RULE_TYPE_NODE, .rule = NODE_TYPE_TRY, .slot = 0 },
+        { RULE_TYPE_NODE, .rule = NODE_TYPE_MATCH, .slot = 0 },
+        { RULE_TYPE_NODE, .rule = NODE_TYPE_EXPRESSION, .slot = 0 },
     }}}}},
     [NODE_TYPE_OPTIONAL_TYPE] = {1, 2, (struct RuleUnit[2]) {
         { RULE_TYPE_TOKEN, .token = {TOKEN_TYPE_DELIMITER, DELIMETER_TYPE_COLON}, .optional = true, .slot = NO_SLOT},
-        { RULE_TYPE_NODE, .rule = {NODE_TYPE_TYPE}, .optional = true, .slot = 0},
+        { RULE_TYPE_NODE, .rule = NODE_TYPE_TYPE, .optional = true, .slot = 0},
     }},
     [NODE_TYPE_OPTIONAL_INIT] = {1, 2, (struct RuleUnit[2]) {
         { RULE_TYPE_TOKEN, .token = {TOKEN_TYPE_OPERATOR, OPERATOR_TYPE_EQUAL}, .optional = true, .slot = NO_SLOT},
-        { RULE_TYPE_NODE, .rule = {NODE_TYPE_EXPRESSION}, .optional = true, .slot = 0},
+        { RULE_TYPE_NODE, .rule = NODE_TYPE_EXPRESSION, .optional = true, .slot = 0},
     }},
     [NODE_TYPE_NAMED_TYPE] = {2, 3, (struct RuleUnit[3]) {
-        { RULE_TYPE_NODE, .rule = {NODE_TYPE_IDENTIFIER}, .slot = 0},
+        { RULE_TYPE_NODE, .rule = NODE_TYPE_IDENTIFIER, .slot = 0},
         { RULE_TYPE_TOKEN, .token = {TOKEN_TYPE_DELIMITER, DELIMETER_TYPE_COLON}},
-        { RULE_TYPE_NODE, .rule = {NODE_TYPE_TYPE}, .slot = 1},
+        { RULE_TYPE_NODE, .rule = NODE_TYPE_TYPE, .slot = 1},
     }},
     [NODE_TYPE_OPTIONAL_NAMED_TYPE] = {1, 1, (struct RuleUnit[1]) {{RULE_TYPE_FIRSTOF, .firstof = {2, (struct RuleUnit[2]) {
-        { RULE_TYPE_NODE, .rule = {NODE_TYPE_NAMED_TYPE}, .slot = 0},
-        { RULE_TYPE_NODE, .rule = {NODE_TYPE_TYPE}, .slot = 0},
+        { RULE_TYPE_NODE, .rule = NODE_TYPE_NAMED_TYPE, .slot = 0},
+        { RULE_TYPE_NODE, .rule = NODE_TYPE_TYPE, .slot = 0},
     }}}}},
     [NODE_TYPE_STRUCT] = {4, 5, (struct RuleUnit[5]) {
         { RULE_TYPE_TOKEN, .token = {TOKEN_TYPE_IDENTIFIER, KEYWORD_TYPE_STRUCT}, .slot = NO_SLOT},
-        { RULE_TYPE_NODE, .rule = {NODE_TYPE_ACCESS}, .optional = false, .slot = 0},
-        { RULE_TYPE_NODE, .rule = {NODE_TYPE_IS_PACKED}, .optional = false, .slot = 1},
-        { RULE_TYPE_NODE, .rule = {NODE_TYPE_IDENTIFIER}, .slot = 2},
+        { RULE_TYPE_NODE, .rule = NODE_TYPE_ACCESS, .optional = true, .slot = 0},
+        { RULE_TYPE_NODE, .rule = NODE_TYPE_IS_PACKED, .optional = true, .slot = 1},
+        { RULE_TYPE_NODE, .rule = NODE_TYPE_IDENTIFIER, .slot = 2},
         { RULE_TYPE_FIRSTOF, .firstof = {2, (struct RuleUnit[2]) {
             { RULE_TYPE_TOKEN, .token = {TOKEN_TYPE_DELIMITER, DELIMETER_TYPE_SEMICOLON}, .slot = NO_SLOT },
-            { RULE_TYPE_NODE, .rule = {NODE_TYPE_STRUCT_TYPE}, .slot = 3 }
+            { RULE_TYPE_NODE, .rule = NODE_TYPE_STRUCT_TYPE, .slot = 3 }
         }}, .slot = 3},
     }},
     [NODE_TYPE_IS_PACKED] = {1, 1, (struct RuleUnit[1]) {
         {RULE_TYPE_TOKEN, .token = {TOKEN_TYPE_IDENTIFIER, KEYWORD_TYPE_PACKED}, .slot = INLINE_SLOT}
     }},
+    [NODE_TYPE_INLINING] = {0, 1, (struct RuleUnit[1]) {{RULE_TYPE_FIRSTOF, .optional = true, .slot = 0, .firstof = {2, (struct RuleUnit[2]) {
+        {RULE_TYPE_TOKEN, .token = {TOKEN_TYPE_IDENTIFIER, KEYWORD_TYPE_INLINE}, .slot = INLINE_SLOT},
+        {RULE_TYPE_TOKEN, .token = {TOKEN_TYPE_IDENTIFIER, KEYWORD_TYPE_NOINLINE}, .slot = INLINE_SLOT},        
+    }}}}},
     [NODE_TYPE_STRUCT_FIELD] = {2, 2, (struct RuleUnit[2]) {
-        {RULE_TYPE_NODE, .rule.ruleidx = NODE_TYPE_OPTIONAL_NAMED_TYPE, .slot = 0},
-        {RULE_TYPE_NODE, .rule.ruleidx = NODE_TYPE_OPTIONAL_INIT, .slot = 1},
+        {RULE_TYPE_NODE, .rule = NODE_TYPE_OPTIONAL_NAMED_TYPE, .slot = 0},
+        {RULE_TYPE_NODE, .rule = NODE_TYPE_OPTIONAL_INIT, .slot = 1},
     }},
     [NODE_TYPE_ACCESS] = {1, 1, (struct RuleUnit[1]) {{RULE_TYPE_FIRSTOF, .firstof = {2, (struct RuleUnit[2]) {
         {RULE_TYPE_TOKEN, .token = {TOKEN_TYPE_IDENTIFIER, KEYWORD_TYPE_PUBLIC}, .slot = 0},
@@ -225,11 +227,11 @@ static const struct ParseRule rules[NODE_TYPE_MAX] = {
     }},
     [NODE_TYPE_UNION] = {3, 4, (struct RuleUnit[4]) {
         { RULE_TYPE_TOKEN, .token = {TOKEN_TYPE_IDENTIFIER, KEYWORD_TYPE_UNION}, .slot = NO_SLOT},
-        { RULE_TYPE_NODE, .rule = {NODE_TYPE_ACCESS}, .optional = false, .slot = 0},
-        { RULE_TYPE_NODE, .rule = {NODE_TYPE_IDENTIFIER}, .slot = 1},
+        { RULE_TYPE_NODE, .rule = NODE_TYPE_ACCESS, .optional = true, .slot = 0},
+        { RULE_TYPE_NODE, .rule = NODE_TYPE_IDENTIFIER, .slot = 1},
         { RULE_TYPE_FIRSTOF, .firstof = {2, (struct RuleUnit[2]) {
             { RULE_TYPE_TOKEN, .token = {TOKEN_TYPE_DELIMITER, DELIMETER_TYPE_SEMICOLON}, .slot = NO_SLOT },
-            { RULE_TYPE_NODE, .rule = {NODE_TYPE_UNION_BODY}, .slot = 2 }
+            { RULE_TYPE_NODE, .rule = NODE_TYPE_UNION_BODY, .slot = 2 }
         }}, .slot = 2},
     }},
     [NODE_TYPE_UNION_BODY] = {0, 3, (struct RuleUnit[3]) {
@@ -239,51 +241,446 @@ static const struct ParseRule rules[NODE_TYPE_MAX] = {
     }},
     [NODE_TYPE_VAR_DECL] = {3, 5, (struct RuleUnit[5]) {
         { RULE_TYPE_TOKEN, .token = {TOKEN_TYPE_IDENTIFIER, KEYWORD_TYPE_VAR}, .slot = NO_SLOT},
-        { RULE_TYPE_NODE, .rule.ruleidx = NODE_TYPE_IDENTIFIER, .slot = 0},
-        { RULE_TYPE_NODE, .rule.ruleidx = NODE_TYPE_OPTIONAL_INIT, .slot = 1},
+        { RULE_TYPE_NODE, .rule = NODE_TYPE_IDENTIFIER, .slot = 0},
+        { RULE_TYPE_NODE, .rule = NODE_TYPE_OPTIONAL_TYPE, .slot = 1},
         { RULE_TYPE_TOKEN, .token = {TOKEN_TYPE_OPERATOR, OPERATOR_TYPE_EQUAL}, .slot = NO_SLOT},
-        { RULE_TYPE_NODE, .rule.ruleidx = {NODE_TYPE_EXPRESSION}, .slot = 2}
+        { RULE_TYPE_NODE, .rule = NODE_TYPE_EXPRESSION, .slot = 2}
     }},
-    [NODE_TYPE_TYPE] = {1, 1, (struct RuleUnit[1]) {{RULE_TYPE_FIRSTOF, .firstof = {2, (struct RuleUnit[7]) {
-        { RULE_TYPE_NODE, .rule.ruleidx = NODE_TYPE_BUFFER_TYPE, .slot = INLINE_SLOT},
-        { RULE_TYPE_NODE, .rule.ruleidx = NODE_TYPE_POINTER, .slot = INLINE_SLOT},
-        { RULE_TYPE_NODE, .rule.ruleidx = NODE_TYPE_REFERENCE, .slot = INLINE_SLOT},
-        { RULE_TYPE_NODE, .rule.ruleidx = NODE_TYPE_STRUCT_TYPE, .slot = INLINE_SLOT},
-        { RULE_TYPE_NODE, .rule.ruleidx = NODE_TYPE_TUPLE, .slot = INLINE_SLOT},
-        { RULE_TYPE_NODE, .rule.ruleidx = NODE_TYPE_TYPE_NAME, .slot = INLINE_SLOT},
-        { RULE_TYPE_NODE, .rule.ruleidx = NODE_TYPE_FN_TYPE, .slot = INLINE_SLOT},
+    [NODE_TYPE_TYPE] = {0, 1, (struct RuleUnit[1]) {{RULE_TYPE_FIRSTOF, .firstof = {7, (struct RuleUnit[7]) {
+        { RULE_TYPE_NODE, .rule = NODE_TYPE_BUFFER_TYPE, .slot = INLINE_SLOT},
+        { RULE_TYPE_NODE, .rule = NODE_TYPE_POINTER, .slot = INLINE_SLOT},
+        { RULE_TYPE_NODE, .rule = NODE_TYPE_REFERENCE, .slot = INLINE_SLOT},
+        { RULE_TYPE_NODE, .rule = NODE_TYPE_STRUCT_TYPE, .slot = INLINE_SLOT},
+        { RULE_TYPE_NODE, .rule = NODE_TYPE_TUPLE, .slot = INLINE_SLOT},
+        { RULE_TYPE_NODE, .rule = NODE_TYPE_TYPE_NAME, .slot = INLINE_SLOT},
+        { RULE_TYPE_NODE, .rule = NODE_TYPE_FN_TYPE, .slot = INLINE_SLOT},
     }}, .slot = 0}}},
     [NODE_TYPE_BUFFER_TYPE] = {2, 4, (struct RuleUnit[4]) {
-        {RULE_TYPE_TOKEN},
-        {RULE_TYPE_NODE, .optional = true, .slot = 0},
-        {RULE_TYPE_TOKEN},
-        {RULE_TYPE_NODE, .slot = 1,},
+        {RULE_TYPE_TOKEN, .token = {TOKEN_TYPE_BRACKET, BRACKET_TYPE_SQUARE_OPEN}, .slot = NO_SLOT},
+        {RULE_TYPE_NODE, .rule = NODE_TYPE_EXPRESSION, .optional = true, .slot = 0},
+        {RULE_TYPE_TOKEN, .token = {TOKEN_TYPE_BRACKET, BRACKET_TYPE_SQUARE_CLOSE}, .slot = NO_SLOT},
+        {RULE_TYPE_NODE, .rule = NODE_TYPE_TYPE, .slot = 1,},
     }},
     [NODE_TYPE_POINTER] = {1, 2, (struct RuleUnit[2]) {
-        {RULE_TYPE_TOKEN},
-        {RULE_TYPE_NODE, .slot = 0},
+        {RULE_TYPE_TOKEN, .token = {TOKEN_TYPE_OPERATOR, OPERATOR_TYPE_DEREF}, .slot = NO_SLOT},
+        {RULE_TYPE_NODE, .rule = NODE_TYPE_TYPE, .slot = 0},
     }},
     [NODE_TYPE_REFERENCE] = {1, 2, (struct RuleUnit[2]) {
-        {RULE_TYPE_TOKEN},
-        {RULE_TYPE_NODE, .slot = 0},
+        {RULE_TYPE_TOKEN, .token = {TOKEN_TYPE_OPERATOR, OPERATOR_TYPE_BITWISE_AND}, .slot = NO_SLOT},
+        {RULE_TYPE_NODE, .rule = NODE_TYPE_TYPE, .slot = 0},
     }},
     [NODE_TYPE_STRUCT_TYPE] = {0, 3, (struct RuleUnit[3]) {
-        {RULE_TYPE_TOKEN},
-        {RULE_TYPE_CHAIN, .slot = INLINE_SLOT},
-        {RULE_TYPE_TOKEN},
+        {RULE_TYPE_TOKEN, .token = {TOKEN_TYPE_BRACKET, BRACKET_TYPE_CURVY_OPEN}, .slot = NO_SLOT},
+        {RULE_TYPE_CHAIN, .chain = {TOKEN_TYPE_DELIMITER, DELIMETER_TYPE_COMMA, NODE_TYPE_STRUCT_FIELD}, .slot = INLINE_SLOT},
+        {RULE_TYPE_TOKEN, .token = {TOKEN_TYPE_BRACKET, BRACKET_TYPE_CURVY_CLOSE}, .slot = NO_SLOT},
     }},
     [NODE_TYPE_TUPLE] = {0, 3, (struct RuleUnit[3]) {
-        {RULE_TYPE_TOKEN},
-        {RULE_TYPE_CHAIN, .slot = INLINE_SLOT},
-        {RULE_TYPE_TOKEN},
+        {RULE_TYPE_TOKEN, .token = {TOKEN_TYPE_BRACKET, BRACKET_TYPE_ROUND_OPEN}, .slot = NO_SLOT},
+        {RULE_TYPE_CHAIN, .chain = {TOKEN_TYPE_DELIMITER, DELIMETER_TYPE_COMMA, NODE_TYPE_TYPE}, .slot = INLINE_SLOT},
+        {RULE_TYPE_TOKEN, .token = {TOKEN_TYPE_BRACKET, BRACKET_TYPE_ROUND_CLOSE}, .slot = NO_SLOT},
     }},
     [NODE_TYPE_FN_TYPE] = {2, 5, (struct RuleUnit[5]) {
-        {RULE_TYPE_TOKEN},
-        {RULE_TYPE_TOKEN},
-        {RULE_TYPE_CHAIN, .slot = 0},
-        {RULE_TYPE_TOKEN},
-        {RULE_TYPE_NODE, .rule.ruleidx = NODE_TYPE_FN_RET, .optional = true, .slot = 1},
+        {RULE_TYPE_TOKEN, .token = {TOKEN_TYPE_IDENTIFIER, KEYWORD_TYPE_FUNCTION}, .slot = NO_SLOT},
+        {RULE_TYPE_TOKEN, .token = {TOKEN_TYPE_BRACKET, BRACKET_TYPE_ROUND_OPEN}, .slot = NO_SLOT},
+        {RULE_TYPE_CHAIN, .chain = {TOKEN_TYPE_DELIMITER, DELIMETER_TYPE_COMMA, NODE_TYPE_TYPE}, .slot = 0},
+        {RULE_TYPE_TOKEN, .token = {TOKEN_TYPE_BRACKET, BRACKET_TYPE_ROUND_CLOSE}, .slot = NO_SLOT},
+        {RULE_TYPE_NODE, .rule = NODE_TYPE_FN_RET, .optional = true, .slot = 1},
     }},
+    [NODE_TYPE_MATCH] = {1, 2, (struct RuleUnit[2]) {
+        {RULE_TYPE_TOKEN, .token = {TOKEN_TYPE_IDENTIFIER, KEYWORD_TYPE_MATCH}, .optional = false, .slot = NO_SLOT},
+        {RULE_TYPE_FIRSTOF, .firstof = {2, (struct RuleUnit[2]) {
+            {RULE_TYPE_NODE, .rule = NODE_TYPE_VALUE_MATCH, .slot = 0},
+            {RULE_TYPE_NODE, .rule = NODE_TYPE_UNION_MATCH, .slot = 0}
+        }}, .slot = 0},
+    }},
+    [NODE_TYPE_VALUE_MATCH] = {2, 4, (struct RuleUnit[4]) {
+        {RULE_TYPE_TOKEN, .token = {TOKEN_TYPE_BRACKET, BRACKET_TYPE_ROUND_OPEN}, .slot = NO_SLOT},
+        {RULE_TYPE_NODE, .rule = NODE_TYPE_EXPRESSION, .slot = 0},
+        {RULE_TYPE_TOKEN, .token = {TOKEN_TYPE_BRACKET, BRACKET_TYPE_ROUND_CLOSE}, .slot = NO_SLOT},
+        {RULE_TYPE_NODE, .rule = NODE_TYPE_VALUE_MATCH_BODY, .slot = 0},
+    }},
+    [NODE_TYPE_VALUE_MATCH_BODY] = {1, 3, (struct RuleUnit[3]) {
+        {RULE_TYPE_TOKEN, .token = {TOKEN_TYPE_BRACKET, BRACKET_TYPE_CURVY_OPEN}, .slot = NO_SLOT},
+        {RULE_TYPE_CHAIN, .chain = {-1, -1, NODE_TYPE_VALUE_PATTERN_MATCH}},
+        {RULE_TYPE_TOKEN, .token = {TOKEN_TYPE_BRACKET, BRACKET_TYPE_CURVY_CLOSE}, .slot = NO_SLOT},
+    }},
+    [NODE_TYPE_VALUE_PATTERN_MATCH] = {2, 3, (struct RuleUnit[3]) {
+        {RULE_TYPE_NODE, .rule = NODE_TYPE_EXPRESSION, .slot = 0},
+        {RULE_TYPE_TOKEN, .token = {TOKEN_TYPE_OPERATOR, OPERATOR_TYPE_BOLD_ARROW}, .slot = NO_SLOT},
+        {RULE_TYPE_NODE, .rule = NODE_TYPE_EXEC_INSTR, .slot = 1},
+    }},
+    [NODE_TYPE_UNION_MATCH] = {2, 4, (struct RuleUnit[4]) {
+        {RULE_TYPE_TOKEN, .token = {TOKEN_TYPE_BRACKET, BRACKET_TYPE_SQUARE_OPEN}, .slot = NO_SLOT},
+        {RULE_TYPE_NODE, .rule = NODE_TYPE_EXPRESSION, .slot = 0},
+        {RULE_TYPE_TOKEN, .token = {TOKEN_TYPE_BRACKET, BRACKET_TYPE_SQUARE_CLOSE}, .slot = NO_SLOT},
+        {RULE_TYPE_NODE, .rule = NODE_TYPE_UNION_MATCH_BODY, .slot = 0},
+    }},
+    [NODE_TYPE_UNION_MATCH_BODY] = {1, 3, (struct RuleUnit[3]) {
+        {RULE_TYPE_TOKEN, .token = {TOKEN_TYPE_BRACKET, BRACKET_TYPE_CURVY_OPEN}, .slot = NO_SLOT},
+        {RULE_TYPE_CHAIN, .chain = {-1, -1, NODE_TYPE_UNION_PATTERN_MATCH}},
+        {RULE_TYPE_TOKEN, .token = {TOKEN_TYPE_BRACKET, BRACKET_TYPE_CURVY_CLOSE}, .slot = NO_SLOT},
+    }},
+    [NODE_TYPE_UNION_PATTERN_MATCH] = {2, 3, (struct RuleUnit[3]) {
+        {RULE_TYPE_NODE, .rule = NODE_TYPE_TYPE, .slot = 0},
+        {RULE_TYPE_TOKEN, .token = {TOKEN_TYPE_OPERATOR, OPERATOR_TYPE_BOLD_ARROW}, .slot = NO_SLOT},
+        {RULE_TYPE_NODE, .rule = NODE_TYPE_EXEC_INSTR, .slot = 1},
+    }},
+    [NODE_TYPE_USING] = {2, 4, (struct RuleUnit[4]) {
+        {RULE_TYPE_TOKEN, .token = {TOKEN_TYPE_IDENTIFIER, KEYWORD_TYPE_USING}, .slot = NO_SLOT},
+        {RULE_TYPE_TOKEN, .token = {TOKEN_TYPE_IDENTIFIER, KEYWORD_TYPE_NAMESPACE}, .optional = true, .slot = 0},
+        {RULE_TYPE_CHAIN, .chain = {TOKEN_TYPE_DELIMITER, DELIMETER_TYPE_COMMA, NODE_TYPE_IDENTIFIER}, .optional = false, .slot = 1},
+        {RULE_TYPE_TOKEN, .token = {TOKEN_TYPE_DELIMITER, DELIMETER_TYPE_SEMICOLON}, .slot = NO_SLOT},
+    }},
+    [NODE_TYPE_FUNCTION] = {6, 9, (struct RuleUnit[9]) {
+        {RULE_TYPE_TOKEN, .token = {TOKEN_TYPE_IDENTIFIER, KEYWORD_TYPE_FUNCTION}, .slot = NO_SLOT},
+        {RULE_TYPE_NODE, .rule = NODE_TYPE_ACCESS, .slot = 0,},
+        {RULE_TYPE_NODE, .rule = NODE_TYPE_INLINING, .slot = 1},
+        {RULE_TYPE_NODE, .rule = NODE_TYPE_IDENTIFIER, .slot = 2},
+        {RULE_TYPE_TOKEN, .token = {TOKEN_TYPE_BRACKET, BRACKET_TYPE_ROUND_OPEN}, .slot = NO_SLOT},
+        {RULE_TYPE_NODE, .rule = NODE_TYPE_FN_PARAMETERS, .slot = 3},
+        {RULE_TYPE_TOKEN, .token = {TOKEN_TYPE_BRACKET, BRACKET_TYPE_ROUND_CLOSE}, .slot = NO_SLOT},
+        {RULE_TYPE_NODE, .rule = NODE_TYPE_FN_RET, .optional = true, .slot = 4},
+        {RULE_TYPE_FIRSTOF, .firstof = {2, (struct RuleUnit[2]) {
+            {RULE_TYPE_NODE, .rule = NODE_TYPE_EXEC_INSTR, .slot = 5},
+            {RULE_TYPE_TOKEN, .token = {TOKEN_TYPE_DELIMITER, DELIMETER_TYPE_SEMICOLON}, .slot = NO_SLOT},
+        }}, .slot = 5}
+    }},
+    [NODE_TYPE_COROUTINE] = {6, 9, (struct RuleUnit[9]) {
+        {RULE_TYPE_TOKEN, .token = {TOKEN_TYPE_IDENTIFIER, KEYWORD_TYPE_COROUTINE}, .slot = NO_SLOT},
+        {RULE_TYPE_NODE, .rule = NODE_TYPE_ACCESS, .slot = 0,},
+        {RULE_TYPE_NODE, .rule = NODE_TYPE_INLINING, .slot = 1},
+        {RULE_TYPE_NODE, .rule = NODE_TYPE_IDENTIFIER, .slot = 2},
+        {RULE_TYPE_TOKEN, .token = {TOKEN_TYPE_BRACKET, BRACKET_TYPE_ROUND_OPEN}, .slot = NO_SLOT},
+        {RULE_TYPE_NODE, .rule = NODE_TYPE_FN_PARAMETERS, .slot = 3},
+        {RULE_TYPE_TOKEN, .token = {TOKEN_TYPE_BRACKET, BRACKET_TYPE_ROUND_CLOSE}, .slot = NO_SLOT},
+        {RULE_TYPE_NODE, .rule = NODE_TYPE_FN_RET, .optional = true, .slot = 4},
+        {RULE_TYPE_FIRSTOF, .firstof = {2, (struct RuleUnit[2]) {
+            {RULE_TYPE_NODE, .rule = NODE_TYPE_EXEC_INSTR, .slot = 5},
+            {RULE_TYPE_TOKEN, .token = {TOKEN_TYPE_DELIMITER, DELIMETER_TYPE_SEMICOLON}, .slot = NO_SLOT},
+        }}, .slot = 5}
+    }},
+    [NODE_TYPE_FN_RET] = {1, 2, (struct RuleUnit[2]) {
+        {RULE_TYPE_TOKEN, .token = {TOKEN_TYPE_OPERATOR, OPERATOR_TYPE_ARROW}, .slot = NO_SLOT},
+        {RULE_TYPE_NODE, .rule = NODE_TYPE_TYPE, .slot = 0,},
+    }},
+    [NODE_TYPE_FN_PARAMETERS] = {0, 1, (struct RuleUnit[]) {
+        {RULE_TYPE_CHAIN, .chain = {TOKEN_TYPE_DELIMITER, DELIMETER_TYPE_COMMA, NODE_TYPE_FN_PARAMETER}, .slot = INLINE_SLOT},
+    }},
+    [NODE_TYPE_FN_PARAMETER] = {2, 2, (struct RuleUnit[2]) {
+        {RULE_TYPE_NODE, .rule = NODE_TYPE_OPTIONAL_NAMED_TYPE, .slot = 0},
+        {RULE_TYPE_NODE, .rule = NODE_TYPE_OPTIONAL_INIT, .slot = 1},
+    }},
+    [NODE_TYPE_IF] = {3, 4, (struct RuleUnit[4]) {
+        {RULE_TYPE_TOKEN, .token = {TOKEN_TYPE_IDENTIFIER, KEYWORD_TYPE_IF}, .slot = NO_SLOT},
+        {RULE_TYPE_NODE, .rule = NODE_TYPE_CONDITION, .slot = 0},
+        {RULE_TYPE_NODE, .rule = NODE_TYPE_EXEC_INSTR, .slot = 1},
+        {RULE_TYPE_NODE, .rule = NODE_TYPE_ELSE, .optional = true, .slot = 2},
+    }},
+    [NODE_TYPE_ELSE] = {1, 2, (struct RuleUnit[2]) {
+        {RULE_TYPE_TOKEN, .token = {TOKEN_TYPE_IDENTIFIER, KEYWORD_TYPE_ELSE}, .slot = NO_SLOT},
+        {RULE_TYPE_NODE, .rule = NODE_TYPE_EXEC_INSTR, .slot = 0},
+    }},
+    [NODE_TYPE_WHILE] = {2, 3, (struct RuleUnit[3]) {
+        {RULE_TYPE_TOKEN, .token = {TOKEN_TYPE_IDENTIFIER, KEYWORD_TYPE_ELSE}, .slot = NO_SLOT},
+        {RULE_TYPE_NODE, .rule = NODE_TYPE_CONDITION, .slot = 0},
+        {RULE_TYPE_NODE, .rule = NODE_TYPE_EXEC_INSTR, .slot = 1},
+    }},
+    [NODE_TYPE_CONDITION] = {0, 1, (struct RuleUnit[1]) {{RULE_TYPE_FIRSTOF, .slot = 0, .firstof = {2, (struct RuleUnit[2]) {
+        {RULE_TYPE_NODE, .rule = NODE_TYPE_VAR_DECL, .slot = INLINE_SLOT},
+        {RULE_TYPE_NODE, .rule = NODE_TYPE_VAR_DECL, .slot = INLINE_SLOT},
+    }}}}},
+    [NODE_TYPE_BRACE_SCOPE] = {0, 3, (struct RuleUnit[3]) {
+        {RULE_TYPE_TOKEN, .token = {TOKEN_TYPE_BRACKET, BRACKET_TYPE_CURVY_OPEN}, .slot = NO_SLOT},
+        {RULE_TYPE_CHAIN, .chain = {-1, -1, NODE_TYPE_NODE}, .optional = true, .slot = INLINE_SLOT},
+        {RULE_TYPE_TOKEN, .token = {TOKEN_TYPE_BRACKET, BRACKET_TYPE_CURVY_CLOSE}, .slot = NO_SLOT},
+    }},
+    [NODE_TYPE_PAREN_SCOPE] = {0, 3, (struct RuleUnit[3]) {
+        {RULE_TYPE_TOKEN, .token = {TOKEN_TYPE_BRACKET, BRACKET_TYPE_ROUND_OPEN}, .slot = NO_SLOT},
+        {RULE_TYPE_CHAIN, .chain = {-1, -1, NODE_TYPE_NODE}, .optional = true, .slot = INLINE_SLOT},
+        {RULE_TYPE_TOKEN, .token = {TOKEN_TYPE_BRACKET, BRACKET_TYPE_ROUND_CLOSE}, .slot = NO_SLOT},
+    }},
+    [NODE_TYPE_TRY] = {2, 3, (struct RuleUnit[3]){
+        {RULE_TYPE_TOKEN, .token = {TOKEN_TYPE_IDENTIFIER, KEYWORD_TYPE_TRY}, .slot = NO_SLOT},
+        {RULE_TYPE_NODE, .rule = NODE_TYPE_EXEC_INSTR, .slot = 0},
+        {RULE_TYPE_NODE, .rule = NODE_TYPE_CATCH, .slot = 1,},
+    }},
+    [NODE_TYPE_CATCH] = {2, 5, (struct RuleUnit[5]){
+        {RULE_TYPE_TOKEN, .token = {TOKEN_TYPE_IDENTIFIER, KEYWORD_TYPE_CATCH}, .slot = NO_SLOT},
+        {RULE_TYPE_TOKEN, .token = {TOKEN_TYPE_BRACKET, BRACKET_TYPE_ROUND_OPEN}, .slot = NO_SLOT},
+        {RULE_TYPE_NODE, .rule = NODE_TYPE_IDENTIFIER, .slot = 0},
+        {RULE_TYPE_TOKEN, .token = {TOKEN_TYPE_BRACKET, BRACKET_TYPE_ROUND_CLOSE}, .slot = NO_SLOT},
+        {RULE_TYPE_NODE, .rule = NODE_TYPE_UNION_MATCH_BODY, .slot = 1},
+    }},
+    [NODE_TYPE_EXPRESSION] = {1, 1, (struct RuleUnit[1]) {
+        {RULE_TYPE_NODE, .rule = NODE_TYPE_EXPR_STEP1, .slot = 0},
+    }},
+    [NODE_TYPE_EXPR_STEP1] = {0, 1, (struct RuleUnit[1]) {{ RULE_TYPE_FIRSTOF, .firstof = {12, (struct RuleUnit[12]) {
+        { RULE_TYPE_NODE, .rule = NODE_TYPE_EXPR_ADD_EQUALS, .slot = INLINE_SLOT },
+        { RULE_TYPE_NODE, .rule = NODE_TYPE_EXPR_SUB_EQUALS, .slot = INLINE_SLOT },
+        { RULE_TYPE_NODE, .rule = NODE_TYPE_EXPR_SHL_EQUALS, .slot = INLINE_SLOT },
+        { RULE_TYPE_NODE, .rule = NODE_TYPE_EXPR_SHR_EQUALS, .slot = INLINE_SLOT },
+        { RULE_TYPE_NODE, .rule = NODE_TYPE_EXPR_AND_EQUALS, .slot = INLINE_SLOT },
+        { RULE_TYPE_NODE, .rule = NODE_TYPE_EXPR_OR_EQUALS, .slot = INLINE_SLOT },
+        { RULE_TYPE_NODE, .rule = NODE_TYPE_EXPR_XOR_EQUALS, .slot = INLINE_SLOT },
+        { RULE_TYPE_NODE, .rule = NODE_TYPE_EXPR_MUL_EQUALS, .slot = INLINE_SLOT },
+        { RULE_TYPE_NODE, .rule = NODE_TYPE_EXPR_DIV_EQUALS, .slot = INLINE_SLOT },
+        { RULE_TYPE_NODE, .rule = NODE_TYPE_EXPR_MOD_EQUALS, .slot = INLINE_SLOT },
+        { RULE_TYPE_NODE, .rule = NODE_TYPE_EXPR_MOV, .slot = INLINE_SLOT },
+        { RULE_TYPE_NODE, .rule = NODE_TYPE_EXPR_STEP2, .slot = INLINE_SLOT },
+    }}, .slot = 0 }}},
+    [NODE_TYPE_EXPR_ADD_EQUALS] = {2, 3, (struct RuleUnit[3]) {
+        { RULE_TYPE_NODE, .rule = NODE_TYPE_EXPR_STEP2, .slot = 0 },
+        { RULE_TYPE_TOKEN, .token = {TOKEN_TYPE_OPERATOR, OPERATOR_TYPE_ADD_EQUAL}, .slot = NO_SLOT },
+        { RULE_TYPE_NODE, .rule = NODE_TYPE_EXPR_STEP1, .slot = 1 },
+    }},
+    [NODE_TYPE_EXPR_SUB_EQUALS] = {2, 3, (struct RuleUnit[3]) {
+        { RULE_TYPE_NODE, .rule = NODE_TYPE_EXPR_STEP2, .slot = 0 },
+        { RULE_TYPE_TOKEN, .token = {TOKEN_TYPE_OPERATOR, OPERATOR_TYPE_SUBSTRACT_EQUAL}, .slot = NO_SLOT },
+        { RULE_TYPE_NODE, .rule = NODE_TYPE_EXPR_STEP1, .slot = 1 },
+    }},
+    [NODE_TYPE_EXPR_SHL_EQUALS] = {2, 3, (struct RuleUnit[3]) {
+        { RULE_TYPE_NODE, .rule = NODE_TYPE_EXPR_STEP2, .slot = 0 },
+        { RULE_TYPE_TOKEN, .token = {TOKEN_TYPE_OPERATOR, OPERATOR_TYPE_BITWISE_SHIFTL_EQUAL}, .slot = NO_SLOT },
+        { RULE_TYPE_NODE, .rule = NODE_TYPE_EXPR_STEP1, .slot = 1 },
+    }},
+    [NODE_TYPE_EXPR_SHR_EQUALS] = {2, 3, (struct RuleUnit[3]) {
+        { RULE_TYPE_NODE, .rule = NODE_TYPE_EXPR_STEP2, .slot = 0 },
+        { RULE_TYPE_TOKEN, .token = {TOKEN_TYPE_OPERATOR, OPERATOR_TYPE_BITWISE_SHIFTR_EQUAL}, .slot = NO_SLOT },
+        { RULE_TYPE_NODE, .rule = NODE_TYPE_EXPR_STEP1, .slot = 1 },
+    }},
+    [NODE_TYPE_EXPR_AND_EQUALS] = {2, 3, (struct RuleUnit[3]) {
+        { RULE_TYPE_NODE, .rule = NODE_TYPE_EXPR_STEP2, .slot = 0 },
+        { RULE_TYPE_TOKEN, .token = {TOKEN_TYPE_OPERATOR, OPERATOR_TYPE_BITWISE_AND_EQUAL}, .slot = NO_SLOT },
+        { RULE_TYPE_NODE, .rule = NODE_TYPE_EXPR_STEP2, .slot = 1 },
+    }},
+    [NODE_TYPE_EXPR_OR_EQUALS] = {2, 3, (struct RuleUnit[3]) {
+        { RULE_TYPE_NODE, .rule = NODE_TYPE_EXPR_STEP2, .slot = 0 },
+        { RULE_TYPE_TOKEN, .token = {TOKEN_TYPE_OPERATOR, OPERATOR_TYPE_BITWISE_OR_EQUAL}, .slot = NO_SLOT },
+        { RULE_TYPE_NODE, .rule = NODE_TYPE_EXPR_STEP1, .slot = 1 },
+    }},
+    [NODE_TYPE_EXPR_XOR_EQUALS] = {2, 3, (struct RuleUnit[3]) {
+        { RULE_TYPE_NODE, .rule = NODE_TYPE_EXPR_STEP2, .slot = 0 },
+        { RULE_TYPE_TOKEN, .token = {TOKEN_TYPE_OPERATOR, OPERATOR_TYPE_BITWISE_XOR_EQUAL}, .slot = NO_SLOT },
+        { RULE_TYPE_NODE, .rule = NODE_TYPE_EXPR_STEP1, .slot = 1 },
+    }},
+    [NODE_TYPE_EXPR_MUL_EQUALS] = {2, 3, (struct RuleUnit[3]) {
+        { RULE_TYPE_NODE, .rule = NODE_TYPE_EXPR_STEP2, .slot = 0 },
+        { RULE_TYPE_TOKEN, .token = {TOKEN_TYPE_OPERATOR, OPERATOR_TYPE_MULTIPLY_EQUAL}, .slot = NO_SLOT },
+        { RULE_TYPE_NODE, .rule = NODE_TYPE_EXPR_STEP1, .slot = 1 },
+    }},
+    [NODE_TYPE_EXPR_DIV_EQUALS] = {2, 3, (struct RuleUnit[3]) {
+        { RULE_TYPE_NODE, .rule = NODE_TYPE_EXPR_STEP2, .slot = 0 },
+        { RULE_TYPE_TOKEN, .token = {TOKEN_TYPE_OPERATOR, OPERATOR_TYPE_DEVIDE_EQUAL}, .slot = NO_SLOT },
+        { RULE_TYPE_NODE, .rule = NODE_TYPE_EXPR_STEP1, .slot = 1 },
+    }},
+    [NODE_TYPE_EXPR_MOD_EQUALS] = {2, 3, (struct RuleUnit[3]) {
+        { RULE_TYPE_NODE, .rule = NODE_TYPE_EXPR_STEP2, .slot = 0 },
+        { RULE_TYPE_TOKEN, .token = {TOKEN_TYPE_OPERATOR, OPERATOR_TYPE_DWR_EQUAL}, .slot = NO_SLOT },
+        { RULE_TYPE_NODE, .rule = NODE_TYPE_EXPR_STEP1, .slot = 1 },
+    }},
+    [NODE_TYPE_EXPR_MOV] = {2, 3, (struct RuleUnit[3]) {
+        { RULE_TYPE_NODE, .rule = NODE_TYPE_EXPR_STEP2, .slot = 0 },
+        { RULE_TYPE_TOKEN, .token = {TOKEN_TYPE_OPERATOR, OPERATOR_TYPE_EQUAL}, .slot = NO_SLOT },
+        { RULE_TYPE_NODE, .rule = NODE_TYPE_EXPR_STEP1, .slot = 1 },
+    }},
+    [NODE_TYPE_EXPR_STEP2] = {0, 1, (struct RuleUnit[1]) {{ RULE_TYPE_FIRSTOF, .firstof = {2, (struct RuleUnit[2]) {
+        { RULE_TYPE_NODE, .rule = NODE_TYPE_EXPR_LOR, .slot = INLINE_SLOT },
+        { RULE_TYPE_NODE, .rule = NODE_TYPE_EXPR_STEP3, .slot = INLINE_SLOT },
+    }}, .slot = 0 }}},
+    [NODE_TYPE_EXPR_LOR] = {2, 3, (struct RuleUnit[3]) {
+        { RULE_TYPE_NODE, .rule = NODE_TYPE_EXPR_STEP2, .slot = 0 },
+        { RULE_TYPE_TOKEN, .token = {TOKEN_TYPE_OPERATOR, OPERATOR_TYPE_LOGIC_OR}, .slot = NO_SLOT },
+        { RULE_TYPE_NODE, .rule = NODE_TYPE_EXPR_STEP3, .slot = 1 },
+    }},
+    [NODE_TYPE_EXPR_STEP3] = {0, 1, (struct RuleUnit[1]) {{ RULE_TYPE_FIRSTOF, .firstof = {2, (struct RuleUnit[2]) {
+        { RULE_TYPE_NODE, .rule = NODE_TYPE_EXPR_LAND, .slot = INLINE_SLOT },
+        { RULE_TYPE_NODE, .rule = NODE_TYPE_EXPR_STEP4, .slot = INLINE_SLOT },
+    }}, .slot = 0 }}},
+    [NODE_TYPE_EXPR_LAND] = {2, 3, (struct RuleUnit[3]) {
+        { RULE_TYPE_NODE, .rule = NODE_TYPE_EXPR_STEP3, .slot = 0 },
+        { RULE_TYPE_TOKEN, .token = {TOKEN_TYPE_OPERATOR, OPERATOR_TYPE_LOGIC_AND}, .slot = NO_SLOT },
+        { RULE_TYPE_NODE, .rule = NODE_TYPE_EXPR_STEP4, .slot = 1 },
+    }},
+    [NODE_TYPE_EXPR_STEP4] = {0, 1, (struct RuleUnit[1]) {{ RULE_TYPE_FIRSTOF, .firstof = {2, (struct RuleUnit[2]) {
+        { RULE_TYPE_NODE, .rule = NODE_TYPE_EXPR_OR, .slot = INLINE_SLOT },
+        { RULE_TYPE_NODE, .rule = NODE_TYPE_EXPR_STEP5, .slot = INLINE_SLOT },
+    }}, .slot = 0 }}},
+    [NODE_TYPE_EXPR_OR] = {2, 3, (struct RuleUnit[3]) {
+        { RULE_TYPE_NODE, .rule = NODE_TYPE_EXPR_STEP4, .slot = 0 },
+        { RULE_TYPE_TOKEN, .token = {TOKEN_TYPE_OPERATOR, OPERATOR_TYPE_BITWISE_OR}, .slot = NO_SLOT },
+        { RULE_TYPE_NODE, .rule = NODE_TYPE_EXPR_STEP5, .slot = 1 },
+    }},
+    [NODE_TYPE_EXPR_STEP5] = {0, 1, (struct RuleUnit[1]) {{ RULE_TYPE_FIRSTOF, .firstof = {2, (struct RuleUnit[2]) {
+        { RULE_TYPE_NODE, .rule = NODE_TYPE_EXPR_XOR, .slot = INLINE_SLOT },
+        { RULE_TYPE_NODE, .rule = NODE_TYPE_EXPR_STEP6, .slot = INLINE_SLOT },
+    }}, .slot = 0 }}},
+    [NODE_TYPE_EXPR_XOR] = {2, 3, (struct RuleUnit[3]) {
+        { RULE_TYPE_NODE, .rule = NODE_TYPE_EXPR_STEP5, .slot = 0 },
+        { RULE_TYPE_TOKEN, .token = {TOKEN_TYPE_OPERATOR, OPERATOR_TYPE_BITWISE_XOR}, .slot = NO_SLOT },
+        { RULE_TYPE_NODE, .rule = NODE_TYPE_EXPR_STEP6, .slot = 1 },
+    }},
+    [NODE_TYPE_EXPR_STEP6] = {0, 1, (struct RuleUnit[1]) {{ RULE_TYPE_FIRSTOF, .firstof = {2, (struct RuleUnit[2]) {
+        { RULE_TYPE_NODE, .rule = NODE_TYPE_EXPR_AND, .slot = INLINE_SLOT },
+        { RULE_TYPE_NODE, .rule = NODE_TYPE_EXPR_STEP7, .slot = INLINE_SLOT },
+    }}, .slot = 0 }}},
+    [NODE_TYPE_EXPR_AND] = {2, 3, (struct RuleUnit[3]) {
+        { RULE_TYPE_NODE, .rule = NODE_TYPE_EXPR_STEP6, .slot = 0 },
+        { RULE_TYPE_TOKEN, .token = {TOKEN_TYPE_OPERATOR, OPERATOR_TYPE_BITWISE_AND}, .slot = NO_SLOT },
+        { RULE_TYPE_NODE, .rule = NODE_TYPE_EXPR_STEP7, .slot = 1 },
+    }},
+    [NODE_TYPE_EXPR_STEP7] = {0, 1, (struct RuleUnit[1]) {{ RULE_TYPE_FIRSTOF, .firstof = {3, (struct RuleUnit[3]) {
+        { RULE_TYPE_NODE, .rule = NODE_TYPE_EXPR_EQUALS, .slot = INLINE_SLOT },
+        { RULE_TYPE_NODE, .rule = NODE_TYPE_EXPR_NOT_EQUALS, .slot = INLINE_SLOT },
+        { RULE_TYPE_NODE, .rule = NODE_TYPE_EXPR_STEP8, .slot = INLINE_SLOT },
+    }}, .slot = 0 }}},
+    [NODE_TYPE_EXPR_EQUALS] = {2, 3, (struct RuleUnit[3]) {
+        { RULE_TYPE_NODE, .rule = NODE_TYPE_EXPR_STEP7, .slot = 0 },
+        { RULE_TYPE_TOKEN, .token = {TOKEN_TYPE_OPERATOR, OPERATOR_TYPE_EQUAL_EQUAL}, .slot = NO_SLOT },
+        { RULE_TYPE_NODE, .rule = NODE_TYPE_EXPR_STEP8, .slot = 1 },
+    }},
+    [NODE_TYPE_EXPR_NOT_EQUALS] = {2, 3, (struct RuleUnit[3]) {
+        { RULE_TYPE_NODE, .rule = NODE_TYPE_EXPR_STEP7, .slot = 0 },
+        { RULE_TYPE_TOKEN, .token = {TOKEN_TYPE_OPERATOR, OPERATOR_TYPE_NOT_EQUAL}, .slot = NO_SLOT },
+        { RULE_TYPE_NODE, .rule = NODE_TYPE_EXPR_STEP8, .slot = 1 },
+    }},
+    [NODE_TYPE_EXPR_STEP8] = {0, 1, (struct RuleUnit[1]) {{ RULE_TYPE_FIRSTOF, .firstof = {5, (struct RuleUnit[5]) {
+        { RULE_TYPE_NODE, .rule = NODE_TYPE_EXPR_LESS, .slot = INLINE_SLOT },
+        { RULE_TYPE_NODE, .rule = NODE_TYPE_EXPR_GREATER, .slot = INLINE_SLOT },
+        { RULE_TYPE_NODE, .rule = NODE_TYPE_EXPR_ELESS, .slot = INLINE_SLOT },
+        { RULE_TYPE_NODE, .rule = NODE_TYPE_EXPR_EGREATER, .slot = INLINE_SLOT },
+        { RULE_TYPE_NODE, .rule = NODE_TYPE_EXPR_STEP9, .slot = INLINE_SLOT },
+    }}, .slot = 0 }}},
+    [NODE_TYPE_EXPR_LESS] = {2, 3, (struct RuleUnit[3]) {
+        { RULE_TYPE_NODE, .rule = NODE_TYPE_EXPR_STEP8, .slot = 0 },
+        { RULE_TYPE_TOKEN, .token = {TOKEN_TYPE_OPERATOR, OPERATOR_TYPE_LESS}, .slot = NO_SLOT },
+        { RULE_TYPE_NODE, .rule = NODE_TYPE_EXPR_STEP9, .slot = 1 },
+    }},
+    [NODE_TYPE_EXPR_GREATER] = {2, 3, (struct RuleUnit[3]) {
+        { RULE_TYPE_NODE, .rule = NODE_TYPE_EXPR_STEP8, .slot = 0 },
+        { RULE_TYPE_TOKEN, .token = {TOKEN_TYPE_OPERATOR, OPERATOR_TYPE_MORE}, .slot = NO_SLOT },
+        { RULE_TYPE_NODE, .rule = NODE_TYPE_EXPR_STEP9, .slot = 1 },
+    }},
+    [NODE_TYPE_EXPR_ELESS] = {2, 3, (struct RuleUnit[3]) {
+        { RULE_TYPE_NODE, .rule = NODE_TYPE_EXPR_STEP8, .slot = 0 },
+        { RULE_TYPE_TOKEN, .token = {TOKEN_TYPE_OPERATOR, OPERATOR_TYPE_LESS_EQUAL}, .slot = NO_SLOT },
+        { RULE_TYPE_NODE, .rule = NODE_TYPE_EXPR_STEP9, .slot = 1 },
+    }},
+    [NODE_TYPE_EXPR_EGREATER] = {2, 3, (struct RuleUnit[3]) {
+        { RULE_TYPE_NODE, .rule = NODE_TYPE_EXPR_STEP8, .slot = 0 },
+        { RULE_TYPE_TOKEN, .token = {TOKEN_TYPE_OPERATOR, OPERATOR_TYPE_MORE_EQUAL}, .slot = NO_SLOT },
+        { RULE_TYPE_NODE, .rule = NODE_TYPE_EXPR_STEP9, .slot = 1 },
+    }},
+    [NODE_TYPE_EXPR_STEP9] = {0, 1, (struct RuleUnit[1]) {{ RULE_TYPE_FIRSTOF, .firstof = {3, (struct RuleUnit[3]) {
+        { RULE_TYPE_NODE, .rule = NODE_TYPE_EXPR_SHL, .slot = INLINE_SLOT },
+        { RULE_TYPE_NODE, .rule = NODE_TYPE_EXPR_SHR, .slot = INLINE_SLOT },
+        { RULE_TYPE_NODE, .rule = NODE_TYPE_EXPR_STEP10, .slot = INLINE_SLOT },
+    }}, .slot = 0 }}},
+    [NODE_TYPE_EXPR_SHL] = {2, 3, (struct RuleUnit[3]) {
+        { RULE_TYPE_NODE, .rule = NODE_TYPE_EXPR_STEP9, .slot = 0 },
+        { RULE_TYPE_TOKEN, .token = {TOKEN_TYPE_OPERATOR, OPERATOR_TYPE_BITWISE_SHIFTL}, .slot = NO_SLOT },
+        { RULE_TYPE_NODE, .rule = NODE_TYPE_EXPR_STEP10, .slot = 1 },
+    }},
+    [NODE_TYPE_EXPR_SHR] = {2, 3, (struct RuleUnit[3]) {
+        { RULE_TYPE_NODE, .rule = NODE_TYPE_EXPR_STEP9, .slot = 0 },
+        { RULE_TYPE_TOKEN, .token = {TOKEN_TYPE_OPERATOR, OPERATOR_TYPE_BITWISE_SHIFTR}, .slot = NO_SLOT },
+        { RULE_TYPE_NODE, .rule = NODE_TYPE_EXPR_STEP10, .slot = 1 },
+    }},
+    [NODE_TYPE_EXPR_STEP10] = {0, 1, (struct RuleUnit[1]) {{ RULE_TYPE_FIRSTOF, .firstof = {3, (struct RuleUnit[3]) {
+        { RULE_TYPE_NODE, .rule = NODE_TYPE_EXPR_ADD, .slot = INLINE_SLOT },
+        { RULE_TYPE_NODE, .rule = NODE_TYPE_EXPR_SUB, .slot = INLINE_SLOT },
+        { RULE_TYPE_NODE, .rule = NODE_TYPE_EXPR_STEP11, .slot = INLINE_SLOT },
+    }}, .slot = 0 }}},
+    [NODE_TYPE_EXPR_ADD] = {2, 3, (struct RuleUnit[3]) {
+        { RULE_TYPE_NODE, .rule = NODE_TYPE_EXPR_STEP10, .slot = 0 },
+        { RULE_TYPE_TOKEN, .token = {TOKEN_TYPE_OPERATOR, OPERATOR_TYPE_ADD}, .slot = NO_SLOT },
+        { RULE_TYPE_NODE, .rule = NODE_TYPE_EXPR_STEP11, .slot = 1 },
+    }},
+    [NODE_TYPE_EXPR_SUB] = {2, 3, (struct RuleUnit[3]) {
+        { RULE_TYPE_NODE, .rule = NODE_TYPE_EXPR_STEP10, .slot = 0 },
+        { RULE_TYPE_TOKEN, .token = {TOKEN_TYPE_OPERATOR, OPERATOR_TYPE_SUBSTRACT}, .slot = NO_SLOT },
+        { RULE_TYPE_NODE, .rule = NODE_TYPE_EXPR_STEP11, .slot = 1 },
+    }},
+    [NODE_TYPE_EXPR_STEP11] = {0, 1, (struct RuleUnit[1]) {{ RULE_TYPE_FIRSTOF, .firstof = {4, (struct RuleUnit[4]) {
+        { RULE_TYPE_NODE, .rule = NODE_TYPE_EXPR_MUL, .slot = INLINE_SLOT },
+        { RULE_TYPE_NODE, .rule = NODE_TYPE_EXPR_DIV, .slot = INLINE_SLOT },
+        { RULE_TYPE_NODE, .rule = NODE_TYPE_EXPR_MOD, .slot = INLINE_SLOT },
+        { RULE_TYPE_NODE, .rule = NODE_TYPE_OPERAND, .slot = INLINE_SLOT },
+    }}, .slot = 0 }}},
+    [NODE_TYPE_EXPR_MUL] = {2, 3, (struct RuleUnit[3]) {
+        { RULE_TYPE_NODE, .rule = NODE_TYPE_EXPR_STEP11, .slot = 0 },
+        { RULE_TYPE_TOKEN, .token = {TOKEN_TYPE_OPERATOR, OPERATOR_TYPE_MULTIPLY}, .slot = NO_SLOT },
+        { RULE_TYPE_NODE, .rule = NODE_TYPE_OPERAND, .slot = 1 },
+    }},
+    [NODE_TYPE_EXPR_DIV] = {2, 3, (struct RuleUnit[3]) {
+        { RULE_TYPE_NODE, .rule = NODE_TYPE_EXPR_STEP11, .slot = 0 },
+        { RULE_TYPE_TOKEN, .token = {TOKEN_TYPE_OPERATOR, OPERATOR_TYPE_DEVIDE}, .slot = NO_SLOT },
+        { RULE_TYPE_NODE, .rule = NODE_TYPE_OPERAND, .slot = 1 },
+    }},
+    [NODE_TYPE_EXPR_MOD] = {2, 3, (struct RuleUnit[3]) {
+        { RULE_TYPE_NODE, .rule = NODE_TYPE_EXPR_STEP11, .slot = 0 },
+        { RULE_TYPE_TOKEN, .token = {TOKEN_TYPE_OPERATOR, OPERATOR_TYPE_DWR}, .slot = NO_SLOT },
+        { RULE_TYPE_NODE, .rule = NODE_TYPE_OPERAND, .slot = 1 },
+    }},
+    [NODE_TYPE_OPERAND] = {0, 1, (struct RuleUnit[1]) {{RULE_TYPE_FIRSTOF, .slot = 0, .firstof = {4, (struct RuleUnit[4]) {
+        {RULE_TYPE_NODE, .rule = NODE_TYPE_GET_ADDRESS, .slot = INLINE_SLOT},
+        {RULE_TYPE_NODE, .rule = NODE_TYPE_PRE_INC, .slot = INLINE_SLOT},
+        {RULE_TYPE_NODE, .rule = NODE_TYPE_PRE_DEC, .slot = INLINE_SLOT},
+        {RULE_TYPE_NODE, .rule = NODE_TYPE_POSTFIX_UNARY, .slot = INLINE_SLOT},
+    }}}}},
+    [NODE_TYPE_GET_ADDRESS] = {1, 2, (struct RuleUnit[2]) {
+        {RULE_TYPE_TOKEN, .token = {TOKEN_TYPE_OPERATOR, OPERATOR_TYPE_BITWISE_AND}, .slot = NO_SLOT},
+        {RULE_TYPE_NODE, .rule = NODE_TYPE_OPERAND, .slot = 0},
+    }},
+    [NODE_TYPE_PRE_INC] = {1, 2, (struct RuleUnit[2]) {
+        {RULE_TYPE_TOKEN, .token = {TOKEN_TYPE_OPERATOR, OPERATOR_TYPE_INC}, .slot = NO_SLOT},
+        {RULE_TYPE_NODE, .rule = NODE_TYPE_OPERAND, .slot = 0},
+    }},
+    [NODE_TYPE_PRE_DEC] = {1, 2, (struct RuleUnit[2]) {
+        {RULE_TYPE_TOKEN, .token = {TOKEN_TYPE_OPERATOR, OPERATOR_TYPE_DEC}, .slot = NO_SLOT},
+        {RULE_TYPE_NODE, .rule = NODE_TYPE_OPERAND, .slot = 0},
+    }},
+    [NODE_TYPE_POSTFIX_UNARY] = {0, 1, (struct RuleUnit[1]) {{RULE_TYPE_FIRSTOF, .slot = 0, .firstof = {5, (struct RuleUnit[5]) {
+        {RULE_TYPE_NODE, .rule = NODE_TYPE_DEREFERENCE, .slot = INLINE_SLOT},
+        {RULE_TYPE_NODE, .rule = NODE_TYPE_GET_ELEMENT, .slot = INLINE_SLOT},
+        {RULE_TYPE_NODE, .rule = NODE_TYPE_GET_FIELD, .slot = INLINE_SLOT},
+        {RULE_TYPE_NODE, .rule = NODE_TYPE_CALL, .slot = INLINE_SLOT},
+        {RULE_TYPE_NODE, .rule = NODE_TYPE_VALUE, .slot = INLINE_SLOT},
+    }}}}},
+    [NODE_TYPE_DEREFERENCE] = {1, 2, (struct RuleUnit[2]) {
+        {RULE_TYPE_NODE, .rule = NODE_TYPE_POSTFIX_UNARY, .slot = 0},
+        {RULE_TYPE_TOKEN, .token = {TOKEN_TYPE_OPERATOR, OPERATOR_TYPE_DEREF}, .slot = NO_SLOT},
+    }},
+    [NODE_TYPE_GET_ELEMENT] = {2, 4, (struct RuleUnit[4]) {
+        {RULE_TYPE_NODE, .rule = NODE_TYPE_POSTFIX_UNARY, .slot = 0,},
+        {RULE_TYPE_TOKEN, .token = {TOKEN_TYPE_BRACKET,BRACKET_TYPE_SQUARE_OPEN}, .slot = NO_SLOT},
+        {RULE_TYPE_CHAIN, .chain = {TOKEN_TYPE_DELIMITER, DELIMETER_TYPE_COMMA, NODE_TYPE_EXEC_INSTR}, .slot = 1},
+        {RULE_TYPE_TOKEN, .token = {TOKEN_TYPE_BRACKET,BRACKET_TYPE_SQUARE_CLOSE}, .slot = NO_SLOT},
+    }},
+    [NODE_TYPE_GET_FIELD] = {2, 3, (struct RuleUnit[3]) {
+        {RULE_TYPE_NODE, .rule = NODE_TYPE_POSTFIX_UNARY, .slot = 0},
+        {RULE_TYPE_TOKEN, .token = {TOKEN_TYPE_DELIMITER, DELIMETER_TYPE_DOT}, .slot = NO_SLOT},
+        {RULE_TYPE_NODE, .rule = NODE_TYPE_IDENTIFIER, .slot = 1},
+    }},
+    [NODE_TYPE_CALL] = {2, 4, (struct RuleUnit[4]) {
+        {RULE_TYPE_NODE, .rule = NODE_TYPE_POSTFIX_UNARY, .slot = 0,},
+        {RULE_TYPE_TOKEN, .token = {TOKEN_TYPE_BRACKET, BRACKET_TYPE_ROUND_OPEN}, .slot = NO_SLOT},
+        {RULE_TYPE_CHAIN, .chain = {TOKEN_TYPE_DELIMITER, DELIMETER_TYPE_COMMA, NODE_TYPE_EXEC_INSTR}, .slot = 1},
+        {RULE_TYPE_TOKEN, .token = {TOKEN_TYPE_BRACKET, BRACKET_TYPE_ROUND_CLOSE}, .slot = NO_SLOT},
+    }},
+    [NODE_TYPE_VALUE] = {0, 1, (struct RuleUnit[1]) {{RULE_TYPE_FIRSTOF, .slot = 0, .firstof = {3, (struct RuleUnit[3]) {
+        {RULE_TYPE_NODE, .rule = NODE_TYPE_STRING_LITERAL, .slot = INLINE_SLOT},
+        {RULE_TYPE_NODE, .rule = NODE_TYPE_NUMBER_LITERAL, .slot = INLINE_SLOT},
+        {RULE_TYPE_NODE, .rule = NODE_TYPE_TYPE_NAME, .slot = INLINE_SLOT},
+    }}}}},
+    [NODE_TYPE_STRING_LITERAL] = {1, 1, (struct RuleUnit[1]) {
+        {RULE_TYPE_TOKEN, .token = {TOKEN_TYPE_STRING, -1,}, .slot = INLINE_SLOT},
+    }},
+    [NODE_TYPE_NUMBER_LITERAL] = {1, 1, (struct RuleUnit[1]) {
+        {RULE_TYPE_TOKEN, .token = {TOKEN_TYPE_NUMBER, -1,}, .slot = INLINE_SLOT},
+    }},
+    [NODE_TYPE_TYPE_NAME] = {1, 1, (struct RuleUnit[1]) {
+        {RULE_TYPE_NODE, .rule = NODE_TYPE_IDENTIFIER, .slot = 0},
+    }}
 };
 
 static void free_node_contents(Node* node);
@@ -393,6 +790,7 @@ static int parse_rule_unit(struct State* state, const struct RuleUnit* unit, Nod
             if (outnode->nodes) {
                 free(outnode->nodes);
                 outnode->nodes = NULL;
+                outnode->size = 0;
             }
             usize parent_type = outnode->type;
             if (parse_token(state, *unit, outnode) != OK && unit->optional == false) {
@@ -420,6 +818,8 @@ static int parse_rule_unit(struct State* state, const struct RuleUnit* unit, Nod
     case RULE_TYPE_CHAIN:
         if (unit->slot == INLINE_SLOT) {
             free(outnode->nodes); 
+            outnode->nodes = NULL;
+            outnode->size = 0;
             usize parent_type = outnode->type;
             rc = parse_chain(state, *unit, unit->chain.ruleidx, outnode);
             outnode->type = parent_type;
@@ -430,11 +830,13 @@ static int parse_rule_unit(struct State* state, const struct RuleUnit* unit, Nod
         break;
     case RULE_TYPE_NODE:
         if (unit->slot == INLINE_SLOT) {
-            free(outnode->nodes);
-            rc = parse_rule(state, unit->rule.ruleidx, outnode);
+            free(outnode->nodes); 
+            outnode->nodes = NULL;
+            outnode->size = 0;
+            rc = parse_rule(state, unit->rule, outnode);
         } else {
             slot = (unit->slot >= 0 && outnode) ? (outnode->nodes + unit->slot) : NULL;
-            rc = parse_rule(state, unit->rule.ruleidx, slot);
+            rc = parse_rule(state, unit->rule, slot);
         }
         if (rc == FAIL && unit->optional) {
             rc = OK;
@@ -514,7 +916,7 @@ void parse(Token* tokens, usize length, Node** out_node) {
     };
     Node* rootnode = calloc(1, sizeof(Node));
     int err = parse_rule(&state, 0, rootnode);
-    if (err != OK) {
+    if (err != OK || state.cursor < state.length) {
         const Token* token = state.tokens + state.cursor;
         error("Unexcpected token\n", token->linestart, token->line, token->length, token->length);
     }
