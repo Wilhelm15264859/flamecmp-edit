@@ -285,16 +285,16 @@ OptionalInit      = ['=' Expression]
 NamedType         = Identifier ':' Type
 OptionalNamedType = NamedType / Type
 
-Struct      = "struct" Privacy IsPacked Identifier (StructType | ';')
+Struct      = "struct" Access IsPacked Identifier (StructType | ';')
 IsPacked    = ["packed"]
 StructField = OptionalNamedType OptionalInit
 
-Privacy = ["public" / "private"]
+Access = ["public" / "private"]
 
 Identifier = Name {'::' Name}
 Name = #буковки
 
-Union     = "union" Privacy Identifier (UnionBody | ';')
+Union     = "union" Access Identifier (UnionBody | ';')
 UnionBody = '{' [OptionalNamedType] {',' OptionalNamedType} '}'
 
 VarDecl = "var" Identifier OptionalType '=' Expression
@@ -307,20 +307,20 @@ StructType = '{' [StructField] {',' StructField} '}'
 Tuple      = '(' [Type] (',' Type) ')'
 FnType     = "fn" '(' [Type] (',' Type) ')' ['->' Type]
 
-Match = "match" ValueMatch | UnionMatch
+Match = "match" (ValueMatch | UnionMatch)
 
 ValueMatch        = '(' Expression ')' ValueMatchBody
 ValueMatchBody    = '{' ValuePatternMatch {ValuePatternMatch} '}'
 ValuePatternMatch = Expression '=>' ExecInstr
 
-UnionMatch     = '[' Expression ']' UnionMatchBody
-UnionMatchBody = '{' UnionMatchBody {UnionMatchBody} '}'
-UnionMatchBody = Type '=>' ExecInstr;
+UnionMatch        = '[' Expression ']' UnionMatchBody
+UnionMatchBody    = '{' UnionMatchBody {UnionMatchBody} '}'
+UnionPatternMatch = Type '=>' ExecInstr
 
 Using = "using" ["namespace"] Identifier {',' Identifier} ';'
 
-Function     = "fn" Privacy Inlining Identifier '(' FnParameters ')' [FnRetType] (ExecInstr | ';')
-Coroutine    = "co" Privacy Inlining Identifier '(' FnParameters ')' [FnRetType] (ExecInstr | ';')
+Function     = "fn" Access Inlining Identifier '(' FnParameters ')' [FnRetType] (ExecInstr | ';')
+Coroutine    = "co" Access Inlining Identifier '(' FnParameters ')' [FnRetType] (ExecInstr | ';')
 FnRetType    = '->' Type
 FnParameters = [FnParameter] {',' FnParamter}
 FnParameter  = OptinalNamedType OptionalInit
