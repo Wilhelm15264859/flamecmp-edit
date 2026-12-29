@@ -228,7 +228,6 @@ var variable_name = "without explicit type";
 | `>>=` | Делает побитовый сдвиг вправо первого операнда на второй операнд | Тип не меняет |
 | `=` | Копирует второй операнд в первый | Тип не меняет |
 
-
 Каждая из выше перечисленных операций может быть перегружена, в следствие чего действия, выходные результаты и их типы, могут меняться.
 Подробнее о перегрузках операции можно прочитать в разделе перегрузок операторов.
 
@@ -264,7 +263,7 @@ var variable_name = "without explicit type";
 `a + b + c -> (a + b) + c`). 11-операции группируются справа налево (Например:
 `a = b = c -> a = (b = c)`), и возвращают всегда правый операнд.
 
-# Приложение A. Грамматика (на EBNF)
+## Приложение A. Грамматика (на EBNF)
 
 ```EBNF
 Program = Node*
@@ -393,7 +392,8 @@ GetElement   = PostfixUnary '[' ExecInstr {',' ExecInstr} ']'
 GetField     = PostfixUnary '.' Identifier
 Call         = PostfixUnary '(' ExecInstr {',' ExecInstr} ')'
 
-Value = StringLiteral | NumberLitereal | Identifier
+Value = StringLiteral | NumberLitereal | TypeName
 StringLiteral = #"строка"
 NumberLiteral = #циферки
+TypeName = Identifier
 ```
