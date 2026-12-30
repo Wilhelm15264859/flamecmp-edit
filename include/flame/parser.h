@@ -112,6 +112,7 @@ enum NodeType {
     NODE_TYPE_TYPE_NAME,
     NODE_TYPE_RAW,
     NODE_TYPE_MAX,
+    NODE_TYPE_ARGS
 };
 
 enum InstructionEnd {

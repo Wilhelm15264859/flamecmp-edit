@@ -21,7 +21,7 @@ extern "C" {
         auto str = std::string(key);
         return map->contains(str);
     }
-    void* unorderedMapGet(std::unordered_map<std::string, void*>* map, char* key) {
+    void* unorderedMapGet(std::unordered_map<std::string, void*>* map, const char* key) {
         auto str = std::string(key);
         if (!map->contains(str)) {
             return nullptr;

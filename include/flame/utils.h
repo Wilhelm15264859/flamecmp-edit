@@ -8,8 +8,8 @@ typedef void* UnorderedMap;
 
 UnorderedMap unorderedMapNew();
 int unorderedMapInsert(UnorderedMap map, const char* key, const void* value);
-int unorderedMapContains(UnorderedMap map, char* key);
-void* unorderedMapGet(UnorderedMap map, char* key);
+int unorderedMapContains(UnorderedMap map, const char* key);
+void* unorderedMapGet(UnorderedMap map, const char* key);
 
 //std::unordered_map<usize, void*>
 typedef void* UnorderedMapUsize;

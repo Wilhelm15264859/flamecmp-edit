@@ -403,15 +403,17 @@ GetAddress = '&' Operand
 PreInc     = '++' Operand
 PreDec     = '--' Operand
 
-PostfixUnary = Value {ValueSuffix}
-ValueSuffix  = Dereference | GetElement | GetField | Call
-Dereference  = "'"
-GetElement   = '[' Expression {',' Expression} ']'
-GetField     = '.' Identifier
-Call         = '(' [Expression] {',' Expression} ')'
+PostfixUnary = Call | GetField | GetElement | Dereference | Value
+Dereference  = PostfixUnary "'"
+GetElement   = PostfixUnary '[' Args ']'
+GetField     = PostfixUnary '.' Identifier
+Call         = PostfixUnary '(' Args ')'
 
-Value = StringLiteral | NumberLiteral | TypeName | ParenExpr
+Args = [Expression] {',' Expression}
+
+Value = StringLiteral | NumberLiteral | Identifier | ParenScope | BraceScope
 StringLiteral = #"строка"
 NumberLiteral = #циферки
+
 TypeName = Identifier
 ```

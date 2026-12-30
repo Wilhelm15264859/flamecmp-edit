@@ -4,6 +4,9 @@
 #include "flame/lexer.h"
 #include "flame/utils.h"
 
+//Forward declarations
+typedef struct Type Type;
+
 enum PrimitiveType {
     PT_i1 = 0,
     PT_i8,
@@ -36,13 +39,68 @@ enum PrimitiveType {
 };
 
 enum Operation {
-    OPERATION_ADD
+    OPERATION_ADD,
+    OPERATION_ADD_EQUALS,
+    OPERATION_SUB_EQUALS,
+    OPERATION_SHL_EQUALS,
+    OPERATION_SHR_EQUALS,
+    OPERATION_AND_EQUALS,
+    OPERATION_OR_EQUALS,
+    OPERATION_XOR_EQUALS,
+    OPERATION_MUL_EQUALS,
+    OPERATION_DIV_EQUALS,
+    OPERATION_MOD_EQUALS,
+    OPERATION_MOV,
+    OPERATION_LOR,
+    OPERATION_LAND,
+    OPERATION_OR,
+    OPERATION_XOR,
+    OPERATION_AND,
+    OPERATION_NOT_EQUALS,
+    OPERATION_EQUALS,
+    OPERATION_LESS,
+    OPERATION_GREATER,
+    OPERATION_ELESS,
+    OPERATION_EGREATER,
+    OPERATION_SUB,
+    OPERATION_SHL,
+    OPERATION_SHR,
+    OPERATION_MUL,
+    OPERATION_DIV,
+    OPERATION_MOD,
+
+    OPERATION_UNARY_GET_ADDRESS,
+    OPERATION_UNARY_PRE_INC,
+    OPERATION_UNARY_PRE_DEC,
+    OPERATION_UNARY_CALL,
+    OPERATION_UNARY_GET_FIELD,
+    OPERATION_UNARY_GET_ELEMENT,
+    OPERATION_UNARY_DEREFERENCE,
+
+    OPERATION_VALUE_STRING,
+    OPERATION_VALUE_NUMBER,
+    OPERATION_VALUE_LOGIC
 };
 
+typedef struct Context {
+    UnorderedMap types; //std::unordered_map<char*, Type*>
+} Context;
+
 typedef struct Expression {
-    struct Expression* op1;
+    union {
+        struct Expression* op1;
+        const char* string;
+        const char* number;
+        bool logic;
+    };
     enum Operation operation;
-    struct Expression* op2;
+    union {
+        struct Expression* op2;
+        Vector args; //std::vector<Expression*>
+        const char* name;
+    };
+
+    Type* type;
 } Expression;
 
 enum TypeKind {
@@ -55,10 +113,12 @@ enum TypeKind {
     TYPE_KIND_FN_TYPE
 };
 
-typedef struct Type Type;
-
 typedef struct BufferType {
-    Expression* size;
+    bool is_num;
+    union {
+        Expression* size;
+        usize num_size;
+    };
     Type* source_type;
 } BufferType;
 
@@ -78,10 +138,10 @@ typedef struct Type {
     union {
         enum PrimitiveType primitive;
         struct Type* source_type;
-        StructType* struct_type;
-        BufferType* buffer;
-        Vector tuple; //std::vector<Type*>
-        FnType* type;
+        StructType struct_type;
+        BufferType buffer;
+        Vector tuple;                 //std::vector<Type*>
+        FnType fn_type;
     };
 } Type;
 
@@ -102,7 +162,6 @@ typedef struct Instruction {
     };
 } Instruction;
 
-extern Vector scopes; //std::vector<Scope*>
 extern Token* current_token;
 
 #endif /*FLAME_ANALYZER_H*/

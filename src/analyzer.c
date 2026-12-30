@@ -1,4 +1,6 @@
+#include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 
 #include "flame/common.h"
 #include "flame/parser.h"
@@ -7,8 +9,27 @@
 
 #include "flame/analyzer.h"
 
-Vector scopes; //std::vector<Scope*>
+Vector types;     //std::vector<std::unordered_map<char*, Type*>>
+Vector variables; //std::vector<std::unordered_map<char*, Expression*>>
+
 Token* current_token;
+
+//Forward declarations:
+Type* analyzeType(Node* node);
+Expression* analyzeExprStep1(Node* node);
+Expression* analyzeExprStep2(Node* node);
+Expression* analyzeExprStep3(Node* node);
+Expression* analyzeExprStep4(Node* node);
+Expression* analyzeExprStep5(Node* node);
+Expression* analyzeExprStep6(Node* node);
+Expression* analyzeExprStep7(Node* node);
+Expression* analyzeExprStep8(Node* node);
+Expression* analyzeExprStep9(Node* node);
+Expression* analyzeExprStep10(Node* node);
+Expression* analyzeExprStep11(Node* node);
+Expression* analyzeOperand(Node* node);
+Expression* analyzePostfixUnary(Node* node);
+Expression* analyzeExpression(Node* node);
 
 static struct {
     Type type;
@@ -37,6 +58,85 @@ static struct {
     {.type.kind = TYPE_KIND_PRIMITIVE, .type.primitive = PT_void, .name = "void"}
 };
 
+void newContext() {
+    vectorPushBack(types, unorderedMapNew());
+    vectorPushBack(variables, unorderedMapNew());
+}
+
+void addType(const char* name, Type* type) {
+    usize i = 0;
+    usize size = vectorSize(types);
+    while (i < size) {
+        UnorderedMap map = *vectorGet(types, i);
+        Type* type = unorderedMapGet(map, name);
+
+        if (type) {
+            char buffer[256];
+            sprintf(buffer, "Type '%s' already exists", name);
+            error(
+                buffer,
+                current_token->linestart,
+                current_token->line,
+                current_token->column,
+                current_token->length
+            );
+        }
+
+        i++;
+    }
+
+    UnorderedMap map = vectorBack(types);
+    unorderedMapInsert(map, name, type);
+}
+
+Type* getType(const char* name) {
+    usize i = 0;
+    usize size = vectorSize(types);
+    while (i < size) {
+        UnorderedMap map = *vectorGet(types, i);
+        Type* type = unorderedMapGet(map, name);
+
+        if (type)
+            return type;
+
+        i++;
+    }
+
+    char buffer[256];
+    sprintf(buffer, "Unknown type '%s'", name);
+    error(
+        buffer,
+        current_token->linestart,
+        current_token->line,
+        current_token->column,
+        current_token->length
+    );
+}
+
+Expression* getVariable(const char* name) {
+    usize i = 0;
+    usize size = vectorSize(types);
+    while (i < size) {
+        UnorderedMap map = *vectorGet(variables, i);
+        Expression* expr = unorderedMapGet(map, name);
+
+        if (expr)
+            return expr;
+
+        i++;
+    }
+
+    char buffer[256];
+    sprintf(buffer, "Unknown variable '%s'", name);
+    error(
+        buffer,
+        current_token->linestart,
+        current_token->line,
+        current_token->column,
+        current_token->length
+    );
+}
+
 static Node* getNode(Node* node, usize index) {
     return node->nodes + index;
 }
@@ -48,10 +148,7 @@ Type* voidType() {
     return t;
 }
 
-//Forward declarations:
-Type* analyzeType(Node* node);
-
-void unexpectedNode(Node* node) {
+[[noreturn]] void unexpectedNode(Node* node) {
     char buffer[256];
     sprintf(buffer, "Unexpected node with type '%d'", node->type);
     error(
@@ -74,6 +171,812 @@ const char* getIdentifier(Node* node) {
     expectNode(node, NODE_TYPE_IDENTIFIER);
 
     return node->token->tokenstart;
+}
+
+Type* getArray(usize size, Type* type) {
+    Type* arr = malloc(sizeof(Type));
+    arr->kind = TYPE_KIND_BUFFER;
+    arr->buffer.source_type = type;
+    arr->buffer.is_num = true;
+    arr->buffer.num_size = size;
+
+    return arr;
+}
+
+Vector argsToTypes(Vector args) { //std::vector<Expression*> -> std::vector<Type*>
+    Vector types = vectorNew();
+
+    usize i = 0;
+    usize size = vectorSize(args);
+    while (i < size) {
+        Expression* expr = *vectorGet(args, i);
+        vectorPushBack(types, expr->type);
+    }
+
+    return types;
+}
+
+[[noreturn]] void analyzerError(const char* msg) {
+    error(
+        msg,
+        current_token->linestart,
+        current_token->line,
+        current_token->column,
+        current_token->length
+    );
+}
+
+// Operations
+
+void toStrType(Type* type, char* buffer) {
+    Type* ptr = type;
+    while (true) {
+        if (ptr->kind == TYPE_KIND_TUPLE) {
+            strcat(buffer, "(");
+            strcat(buffer, toStrTypes(ptr->tuple));
+            strcat(buffer, ")");
+
+            break;
+        }
+        else if (ptr->kind == TYPE_KIND_PRIMITIVE) {
+            if (ptr->primitive == PT_i1)
+                strcat(buffer, "i1");
+        }
+    }
+}
+
+Type* useCall(Type* type, Vector params) {
+    if (type->kind != TYPE_KIND_FN_TYPE) {
+        char buffer[1024];
+
+        char type_str[1024];
+        toStrType(type, type_str);
+
+        sprintf(buffer, "Cannot do '(%s)(%s)'", type_str, toStrTypes(params));
+        analyzerError(buffer);
+    }
+
+    compareParams(type->fn_type.parameters, params);
+
+    return type->fn_type.ret;
+}
+
+// Analyze functions
+
+Expression* analyzeStringLiteral(Node* node) {
+    expectNode(node, NODE_TYPE_STRING_LITERAL);
+
+    Expression* ret = malloc(sizeof(Expression));
+    ret->string = getIdentifier(node);
+    ret->operation = OPERATION_VALUE_STRING;
+    ret->type = getArray(node->token->length, getType("u8"));
+
+    return ret;
+}
+Expression* analyzeNumberLiteral(Node* node) {
+    expectNode(node, NODE_TYPE_NUMBER_LITERAL);
+
+    Expression* ret = malloc(sizeof(Expression));
+    ret->number = getIdentifier(node);
+    ret->operation = OPERATION_VALUE_NUMBER;
+    ret->type = getType("ssize");
+
+    return ret;
+}
+
+Expression* analyzeValue(Node* node) {
+    expectNode(node, NODE_TYPE_VALUE);
+
+    Node* child = getNode(node, 0);
+
+    if (child->type == NODE_TYPE_STRING_LITERAL)
+        return analyzeStringLiteral(child);
+    else if (child->type == NODE_TYPE_NUMBER_LITERAL)
+        return analyzeNumberLiteral(child);
+    else if (child->type == NODE_TYPE_IDENTIFIER)
+        return getVariable(getIdentifier(child));
+    else if (child->type == NODE_TYPE_PAREN_SCOPE)
+        return analyzeParenScope(child);
+    else if (child->type == NODE_TYPE_BRACE_SCOPE)
+        return analyzeBraceScope(child);
+    else
+        unexpectedNode(node);
+}
+
+Vector analyzeArgs(Node* node) {
+    expectNode(node, NODE_TYPE_ARGS);
+
+    Vector ret = vectorNew();
+
+    usize i = 0;
+    while (i < node->size) {
+        vectorPushBack(ret, analyzeExpression(getNode(node, i)));
+        i++;
+    }
+
+    return ret;
+}
+
+Expression* analyzeCall(Node* node) {
+    expectNode(node, NODE_TYPE_CALL);
+
+    Expression* unary = analyzePostfixUnary(getNode(node, 0));
+    Vector      args  = analyzeArgs(getNode(node, 1)); //std::vector<Expression*>
+
+    Expression* ret = malloc(sizeof(Expression));
+    ret->op1 = unary;
+    ret->operation = OPERATION_UNARY_CALL;
+    ret->args = args;
+    ret->type = useCall(unary->type, argsToTypes(args));
+
+    return ret;
+}
+Expression* analyzeGetField(Node* node) {
+    expectNode(node, NODE_TYPE_GET_FIELD);
+
+    Expression* unary = analyzePostfixUnary(getNode(node, 0));
+    const char* name  = getIdentifier(getNode(node, 1));
+
+    Expression* ret = malloc(sizeof(Expression));
+    ret->op1 = unary;
+    ret->operation = OPERATION_UNARY_GET_FIELD;
+    ret->name = name;
+
+    return ret;
+}
+Expression* analyzeGetElement(Node* node) {
+    expectNode(node, NODE_TYPE_CALL);
+
+    Expression* unary = analyzePostfixUnary(getNode(node, 0));
+    Vector      args  = analyzeArgs(getNode(node, 1)); //std::vector<Expression*>
+
+    Expression* ret = malloc(sizeof(Expression));
+    ret->op1 = unary;
+    ret->operation = OPERATION_UNARY_GET_ELEMENT;
+    ret->args = args;
+
+    return ret;
+}
+Expression* analyzeDereference(Node* node) {
+    expectNode(node, NODE_TYPE_DEREFERENCE);
+
+    Expression* ret = malloc(sizeof(Expression));
+    ret->op1 = analyzePostfixUnary(getNode(node, 0));
+    ret->operation = OPERATION_UNARY_DEREFERENCE;
+
+    return ret;
+}
+Expression* analyzePostfixUnary(Node* node) {
+    expectNode(node, NODE_TYPE_OPERAND);
+
+    Node* child = getNode(node, 0);
+
+    if (child->type == NODE_TYPE_CALL)
+        return analyzeCall(child);
+    else if (child->type == NODE_TYPE_GET_FIELD)
+        return analyzeGetField(child);
+    else if (child->type == NODE_TYPE_GET_ELEMENT)
+        return analyzeGetElement(child);
+    else if (child->type == NODE_TYPE_DEREFERENCE)
+        return analyzeDereference(child);
+    else if (child->type == NODE_TYPE_VALUE)
+        return analyzeValue(child);
+    else
+        unexpectedNode(child);
+}
+
+Expression* analyzeGetAddress(Node* node) {
+    expectNode(node, NODE_TYPE_GET_ADDRESS);
+    
+    Node* child = getNode(node, 0);
+
+    Expression* ret = malloc(sizeof(Expression));
+    ret->op1 = analyzeOperand(child);
+    ret->operation = OPERATION_UNARY_GET_ADDRESS;
+
+    return ret;
+}
+Expression* analyzePreInc(Node* node) {
+    expectNode(node, NODE_TYPE_GET_ADDRESS);
+    
+    Node* child = getNode(node, 0);
+
+    Expression* ret = malloc(sizeof(Expression));
+    ret->op1 = analyzeOperand(child);
+    ret->operation = OPERATION_UNARY_PRE_INC;
+
+    return ret;
+}
+Expression* analyzePreDec(Node* node) {
+    expectNode(node, NODE_TYPE_GET_ADDRESS);
+    
+    Node* child = getNode(node, 0);
+
+    Expression* ret = malloc(sizeof(Expression));
+    ret->op1 = analyzeOperand(child);
+    ret->operation = OPERATION_UNARY_PRE_DEC;
+
+    return ret;
+}
+Expression* analyzeOperand(Node* node) {
+    expectNode(node, NODE_TYPE_OPERAND);
+
+    Node* child = getNode(node, 0);
+
+    if (child->type == NODE_TYPE_GET_ADDRESS)
+        return analyzeGetAddress(child);
+    else if (child->type == NODE_TYPE_PRE_INC)
+        return analyzePreInc(child);
+    else if (child->type == NODE_TYPE_PRE_DEC)
+        return analyzePreDec(child);
+    else if (child->type == NODE_TYPE_POSTFIX_UNARY)
+        return analyzePostfixUnary(child);
+    else
+        unexpectedNode(child);
+}
+
+Expression* analyzeExprMul(Node* node) {
+    expectNode(node, NODE_TYPE_EXPR_MUL);
+
+    Expression* op1 = analyzeExprStep11(getNode(node, 0));
+    Expression* op2 = analyzeOperand(getNode(node, 1));
+
+    Expression* ret = malloc(sizeof(Expression));
+    ret->op1 = op1;
+    ret->op2 = op2;
+    ret->operation = OPERATION_MUL;
+
+    return ret;
+}
+Expression* analyzeExprDiv(Node* node) {
+    expectNode(node, NODE_TYPE_EXPR_DIV);
+
+    Expression* op1 = analyzeExprStep11(getNode(node, 0));
+    Expression* op2 = analyzeOperand(getNode(node, 1));
+
+    Expression* ret = malloc(sizeof(Expression));
+    ret->op1 = op1;
+    ret->op2 = op2;
+    ret->operation = OPERATION_DIV;
+
+    return ret;
+}
+Expression* analyzeExprMod(Node* node) {
+    expectNode(node, NODE_TYPE_EXPR_MOD);
+
+    Expression* op1 = analyzeExprStep11(getNode(node, 0));
+    Expression* op2 = analyzeOperand(getNode(node, 1));
+
+    Expression* ret = malloc(sizeof(Expression));
+    ret->op1 = op1;
+    ret->op2 = op2;
+    ret->operation = OPERATION_MOD;
+
+    return ret;
+}
+Expression* analyzeExprStep11(Node* node) {
+    expectNode(node, NODE_TYPE_EXPR_STEP11);
+
+    Node* child = getNode(node, 0);
+
+    if (child->type == NODE_TYPE_EXPR_MUL)
+        return analyzeExprMul(child);
+    else if (child->type == NODE_TYPE_EXPR_DIV)
+        return analyzeExprDiv(child);
+    else if (child->type == NODE_TYPE_EXPR_MOD)
+        return analyzeExprMod(child);
+    else if (child->type == NODE_TYPE_OPERAND)
+        return analyzeOperand(child);
+    else
+        unexpectedNode(child);
+}
+
+Expression* analyzeExprAdd(Node* node) {
+    expectNode(node, NODE_TYPE_EXPR_ADD);
+
+    Expression* op1 = analyzeExprStep10(getNode(node, 0));
+    Expression* op2 = analyzeExprStep11(getNode(node, 1));
+
+    Expression* ret = malloc(sizeof(Expression));
+    ret->op1 = op1;
+    ret->op2 = op2;
+    ret->operation = OPERATION_ADD;
+
+    return ret;
+}
+Expression* analyzeExprSub(Node* node) {
+    expectNode(node, NODE_TYPE_EXPR_SUB);
+
+    Expression* op1 = analyzeExprStep10(getNode(node, 0));
+    Expression* op2 = analyzeExprStep11(getNode(node, 1));
+
+    Expression* ret = malloc(sizeof(Expression));
+    ret->op1 = op1;
+    ret->op2 = op2;
+    ret->operation = OPERATION_SUB;
+
+    return ret;
+}
+Expression* analyzeExprStep10(Node* node) {
+    expectNode(node, NODE_TYPE_EXPR_STEP10);
+
+    Node* child = getNode(node, 0);
+
+    if (child->type == NODE_TYPE_EXPR_ADD)
+        return analyzeExprAdd(child);
+    else if (child->type == NODE_TYPE_EXPR_SUB)
+        return analyzeExprSub(child);
+    else if (child->type == NODE_TYPE_EXPR_STEP11)
+        return analyzeExprStep11(child);
+    else
+        unexpectedNode(child);
+}
+
+Expression* analyzeExprShl(Node* node) {
+    expectNode(node, NODE_TYPE_EXPR_SHL);
+
+    Expression* op1 = analyzeExprStep9(getNode(node, 0));
+    Expression* op2 = analyzeExprStep10(getNode(node, 1));
+
+    Expression* ret = malloc(sizeof(Expression));
+    ret->op1 = op1;
+    ret->op2 = op2;
+    ret->operation = OPERATION_SHL;
+
+    return ret;
+}
+Expression* analyzeExprShr(Node* node) {
+    expectNode(node, NODE_TYPE_EXPR_SHR);
+
+    Expression* op1 = analyzeExprStep9(getNode(node, 0));
+    Expression* op2 = analyzeExprStep10(getNode(node, 1));
+
+    Expression* ret = malloc(sizeof(Expression));
+    ret->op1 = op1;
+    ret->op2 = op2;
+    ret->operation = OPERATION_SHR;
+
+    return ret;
+}
+Expression* analyzeExprStep9(Node* node) {
+    expectNode(node, NODE_TYPE_EXPR_STEP9);
+
+    Node* child = getNode(node, 0);
+
+    if (child->type == NODE_TYPE_EXPR_SHL)
+        return analyzeExprShl(child);
+    else if (child->type == NODE_TYPE_EXPR_SHR)
+        return analyzeExprShr(child);
+    else if (child->type == NODE_TYPE_EXPR_STEP10)
+        return analyzeExprStep10(child);
+    else
+        unexpectedNode(child);
+}
+
+Expression* analyzeExprLess(Node* node) {
+    expectNode(node, NODE_TYPE_EXPR_LESS);
+
+    Expression* op1 = analyzeExprStep8(getNode(node, 0));
+    Expression* op2 = analyzeExprStep9(getNode(node, 1));
+
+    Expression* ret = malloc(sizeof(Expression));
+    ret->op1 = op1;
+    ret->op2 = op2;
+    ret->operation = OPERATION_LESS;
+
+    return ret;
+}
+Expression* analyzeExprGreater(Node* node) {
+    expectNode(node, NODE_TYPE_EXPR_GREATER);
+
+    Expression* op1 = analyzeExprStep8(getNode(node, 0));
+    Expression* op2 = analyzeExprStep9(getNode(node, 1));
+
+    Expression* ret = malloc(sizeof(Expression));
+    ret->op1 = op1;
+    ret->op2 = op2;
+    ret->operation = OPERATION_GREATER;
+
+    return ret;
+}
+Expression* analyzeExprELess(Node* node) {
+    expectNode(node, NODE_TYPE_EXPR_ELESS);
+
+    Expression* op1 = analyzeExprStep8(getNode(node, 0));
+    Expression* op2 = analyzeExprStep9(getNode(node, 1));
+
+    Expression* ret = malloc(sizeof(Expression));
+    ret->op1 = op1;
+    ret->op2 = op2;
+    ret->operation = OPERATION_ELESS;
+
+    return ret;
+}
+Expression* analyzeExprEGreater(Node* node) {
+    expectNode(node, NODE_TYPE_EXPR_EGREATER);
+
+    Expression* op1 = analyzeExprStep8(getNode(node, 0));
+    Expression* op2 = analyzeExprStep9(getNode(node, 1));
+
+    Expression* ret = malloc(sizeof(Expression));
+    ret->op1 = op1;
+    ret->op2 = op2;
+    ret->operation = OPERATION_EGREATER;
+
+    return ret;
+}
+Expression* analyzeExprStep8(Node* node) {
+    expectNode(node, NODE_TYPE_EXPR_STEP8);
+
+    Node* child = getNode(node, 0);
+
+    if (child->type == NODE_TYPE_EXPR_LESS)
+        return analyzeExprLess(child);
+    else if (child->type == NODE_TYPE_EXPR_GREATER)
+        return analyzeExprGreater(child);
+    else if (child->type == NODE_TYPE_EXPR_ELESS)
+        return analyzeExprELess(child);
+    else if (child->type == NODE_TYPE_EXPR_EGREATER)
+        return analyzeExprEGreater(child);
+    else if (child->type == NODE_TYPE_EXPR_STEP9)
+        return analyzeExprStep9(child);
+    else
+        unexpectedNode(child);
+}
+
+Expression* analyzeExprNotEquals(Node* node) {
+    expectNode(node, NODE_TYPE_EXPR_NOT_EQUALS);
+
+    Expression* op1 = analyzeExprStep7(getNode(node, 0));
+    Expression* op2 = analyzeExprStep8(getNode(node, 1));
+
+    Expression* ret = malloc(sizeof(Expression));
+    ret->op1 = op1;
+    ret->op2 = op2;
+    ret->operation = OPERATION_NOT_EQUALS;
+
+    return ret;
+}
+Expression* analyzeExprEquals(Node* node) {
+    expectNode(node, NODE_TYPE_EXPR_EQUALS);
+
+    Expression* op1 = analyzeExprStep7(getNode(node, 0));
+    Expression* op2 = analyzeExprStep8(getNode(node, 1));
+
+    Expression* ret = malloc(sizeof(Expression));
+    ret->op1 = op1;
+    ret->op2 = op2;
+    ret->operation = OPERATION_EQUALS;
+
+    return ret;
+}
+Expression* analyzeExprStep7(Node* node) {
+    expectNode(node, NODE_TYPE_EXPR_STEP6);
+
+    Node* child = getNode(node, 0);
+
+    if (child->type == NODE_TYPE_EXPR_NOT_EQUALS)
+        return analyzeExprNotEquals(child);
+    else if (child->type == NODE_TYPE_EXPR_EQUALS)
+        return analyzeExprEquals(child);
+    else if (child->type == NODE_TYPE_EXPR_STEP8)
+        return analyzeExprStep8(child);
+    else
+        unexpectedNode(child);
+}
+
+Expression* analyzeExprAnd(Node* node) {
+    expectNode(node, NODE_TYPE_EXPR_AND);
+
+    Expression* op1 = analyzeExprStep6(getNode(node, 0));
+    Expression* op2 = analyzeExprStep7(getNode(node, 1));
+
+    Expression* ret = malloc(sizeof(Expression));
+    ret->op1 = op1;
+    ret->op2 = op2;
+    ret->operation = OPERATION_AND;
+
+    return ret;
+}
+Expression* analyzeExprStep6(Node* node) {
+    expectNode(node, NODE_TYPE_EXPR_STEP6);
+
+    Node* child = getNode(node, 0);
+
+    if (child->type == NODE_TYPE_EXPR_AND)
+        return analyzeExprAnd(child);
+    else if (child->type == NODE_TYPE_EXPR_STEP7)
+        return analyzeExprStep7(child);
+    else
+        unexpectedNode(child);
+}
+
+Expression* analyzeExprXor(Node* node) {
+    expectNode(node, NODE_TYPE_EXPR_XOR);
+
+    Expression* op1 = analyzeExprStep5(getNode(node, 0));
+    Expression* op2 = analyzeExprStep6(getNode(node, 1));
+
+    Expression* ret = malloc(sizeof(Expression));
+    ret->op1 = op1;
+    ret->op2 = op2;
+    ret->operation = OPERATION_XOR;
+
+    return ret;
+}
+Expression* analyzeExprStep5(Node* node) {
+    expectNode(node, NODE_TYPE_EXPR_STEP5);
+
+    Node* child = getNode(node, 0);
+
+    if (child->type == NODE_TYPE_EXPR_XOR)
+        return analyzeExprXor(child);
+    else if (child->type == NODE_TYPE_EXPR_STEP6)
+        return analyzeExprStep6(child);
+    else
+        unexpectedNode(child);
+}
+
+Expression* analyzeExprOr(Node* node) {
+    expectNode(node, NODE_TYPE_EXPR_OR);
+
+    Expression* op1 = analyzeExprStep4(getNode(node, 0));
+    Expression* op2 = analyzeExprStep5(getNode(node, 1));
+
+    Expression* ret = malloc(sizeof(Expression));
+    ret->op1 = op1;
+    ret->op2 = op2;
+    ret->operation = OPERATION_OR;
+
+    return ret;
+}
+Expression* analyzeExprStep4(Node* node) {
+    expectNode(node, NODE_TYPE_EXPR_STEP4);
+
+    Node* child = getNode(node, 0);
+
+    if (child->type == NODE_TYPE_EXPR_OR)
+        return analyzeExprOr(child);
+    else if (child->type == NODE_TYPE_EXPR_STEP5)
+        return analyzeExprStep5(child);
+    else
+        unexpectedNode(child);
+}
+
+Expression* analyzeExprLAnd(Node* node) {
+    expectNode(node, NODE_TYPE_EXPR_LAND);
+
+    Expression* op1 = analyzeExprStep3(getNode(node, 0));
+    Expression* op2 = analyzeExprStep4(getNode(node, 1));
+
+    Expression* ret = malloc(sizeof(Expression));
+    ret->op1 = op1;
+    ret->op2 = op2;
+    ret->operation = OPERATION_LAND;
+
+    return ret;
+}
+
+Expression* analyzeExprStep3(Node* node) {
+    expectNode(node, NODE_TYPE_EXPR_STEP3);
+
+    Node* child = getNode(node, 0);
+
+    if (child->type == NODE_TYPE_EXPR_LOR)
+        return analyzeExprLAnd(child);
+    else if (child->type == NODE_TYPE_EXPR_STEP4)
+        return analyzeExprStep4(child);
+    else
+        unexpectedNode(child);
+}
+
+Expression* analyzeExprLOr(Node* node) {
+    expectNode(node, NODE_TYPE_EXPR_LOR);
+
+    Expression* op1 = analyzeExprStep2(getNode(node, 0));
+    Expression* op2 = analyzeExprStep3(getNode(node, 1));
+
+    Expression* ret = malloc(sizeof(Expression));
+    ret->op1 = op1;
+    ret->op2 = op2;
+    ret->operation = OPERATION_LOR;
+
+    return ret;
+}
+Expression* analyzeExprStep2(Node* node) {
+    expectNode(node, NODE_TYPE_EXPR_STEP2);
+
+    Node* child = getNode(node, 0);
+
+    if (child->type == NODE_TYPE_EXPR_LOR)
+        return analyzeExprLOr(child);
+    else if (child->type == NODE_TYPE_EXPR_STEP3)
+        return analyzeExprStep3(child);
+    else
+        unexpectedNode(child);
+}
+
+Expression* analyzeExprAddEquals(Node* node) {
+    expectNode(node, NODE_TYPE_EXPR_ADD_EQUALS);
+
+    Expression* op1 = analyzeExprStep2(getNode(node, 0));
+    Expression* op2 = analyzeExprStep1(getNode(node, 1));
+
+    Expression* ret = malloc(sizeof(Expression));
+    ret->op1 = op1;
+    ret->op2 = op2;
+    ret->operation = OPERATION_ADD_EQUALS;
+
+    return ret;
+}
+Expression* analyzeExprSubEquals(Node* node) {
+    expectNode(node, NODE_TYPE_EXPR_SUB_EQUALS);
+
+    Expression* op1 = analyzeExprStep2(getNode(node, 0));
+    Expression* op2 = analyzeExprStep1(getNode(node, 1));
+
+    Expression* ret = malloc(sizeof(Expression));
+    ret->op1 = op1;
+    ret->op2 = op2;
+    ret->operation = OPERATION_SUB_EQUALS;
+
+    return ret;
+}
+Expression* analyzeExprShlEquals(Node* node) {
+    expectNode(node, NODE_TYPE_EXPR_SHL_EQUALS);
+
+    Expression* op1 = analyzeExprStep2(getNode(node, 0));
+    Expression* op2 = analyzeExprStep1(getNode(node, 1));
+
+    Expression* ret = malloc(sizeof(Expression));
+    ret->op1 = op1;
+    ret->op2 = op2;
+    ret->operation = OPERATION_SHL_EQUALS;
+
+    return ret;
+}
+Expression* analyzeExprShrEquals(Node* node) {
+    expectNode(node, NODE_TYPE_EXPR_SHR_EQUALS);
+
+    Expression* op1 = analyzeExprStep2(getNode(node, 0));
+    Expression* op2 = analyzeExprStep1(getNode(node, 1));
+
+    Expression* ret = malloc(sizeof(Expression));
+    ret->op1 = op1;
+    ret->op2 = op2;
+    ret->operation = OPERATION_SHR_EQUALS;
+
+    return ret;
+}
+Expression* analyzeExprAndEquals(Node* node) {
+    expectNode(node, NODE_TYPE_EXPR_AND_EQUALS);
+
+    Expression* op1 = analyzeExprStep2(getNode(node, 0));
+    Expression* op2 = analyzeExprStep1(getNode(node, 1));
+
+    Expression* ret = malloc(sizeof(Expression));
+    ret->op1 = op1;
+    ret->op2 = op2;
+    ret->operation = OPERATION_AND_EQUALS;
+
+    return ret;
+}
+Expression* analyzeExprOrEquals(Node* node) {
+    expectNode(node, NODE_TYPE_EXPR_OR_EQUALS);
+
+    Expression* op1 = analyzeExprStep2(getNode(node, 0));
+    Expression* op2 = analyzeExprStep1(getNode(node, 1));
+
+    Expression* ret = malloc(sizeof(Expression));
+    ret->op1 = op1;
+    ret->op2 = op2;
+    ret->operation = OPERATION_OR_EQUALS;
+
+    return ret;
+}
+Expression* analyzeExprXorEquals(Node* node) {
+    expectNode(node, NODE_TYPE_EXPR_XOR_EQUALS);
+
+    Expression* op1 = analyzeExprStep2(getNode(node, 0));
+    Expression* op2 = analyzeExprStep1(getNode(node, 1));
+
+    Expression* ret = malloc(sizeof(Expression));
+    ret->op1 = op1;
+    ret->op2 = op2;
+    ret->operation = OPERATION_XOR_EQUALS;
+
+    return ret;
+}
+Expression* analyzeExprMulEquals(Node* node) {
+    expectNode(node, NODE_TYPE_EXPR_MUL_EQUALS);
+
+    Expression* op1 = analyzeExprStep2(getNode(node, 0));
+    Expression* op2 = analyzeExprStep1(getNode(node, 1));
+
+    Expression* ret = malloc(sizeof(Expression));
+    ret->op1 = op1;
+    ret->op2 = op2;
+    ret->operation = OPERATION_MUL_EQUALS;
+
+    return ret;
+}
+Expression* analyzeExprDivEquals(Node* node) {
+    expectNode(node, NODE_TYPE_EXPR_DIV_EQUALS);
+
+    Expression* op1 = analyzeExprStep2(getNode(node, 0));
+    Expression* op2 = analyzeExprStep1(getNode(node, 1));
+
+    Expression* ret = malloc(sizeof(Expression));
+    ret->op1 = op1;
+    ret->op2 = op2;
+    ret->operation = OPERATION_DIV_EQUALS;
+
+    return ret;
+}
+Expression* analyzeExprModEquals(Node* node) {
+    expectNode(node, NODE_TYPE_EXPR_MOD_EQUALS);
+
+    Expression* op1 = analyzeExprStep2(getNode(node, 0));
+    Expression* op2 = analyzeExprStep1(getNode(node, 1));
+
+    Expression* ret = malloc(sizeof(Expression));
+    ret->op1 = op1;
+    ret->op2 = op2;
+    ret->operation = OPERATION_MOD_EQUALS;
+
+    return ret;
+}
+Expression* analyzeExprMov(Node* node) {
+    expectNode(node, NODE_TYPE_EXPR_MOV);
+
+    Expression* op1 = analyzeExprStep2(getNode(node, 0));
+    Expression* op2 = analyzeExprStep1(getNode(node, 1));
+
+    Expression* ret = malloc(sizeof(Expression));
+    ret->op1 = op1;
+    ret->op2 = op2;
+    ret->operation = OPERATION_MOV;
+
+    return ret;
+}
+
+Expression* analyzeExprStep1(Node* node) {
+    expectNode(node, NODE_TYPE_EXPR_STEP1);
+
+    Node* child = getNode(node, 0);
+
+    if (child->type == NODE_TYPE_EXPR_ADD_EQUALS)
+        return analyzeExprAddEquals(child);
+    else if (child->type == NODE_TYPE_EXPR_SUB_EQUALS)
+        return analyzeExprSubEquals(child);
+    else if (child->type == NODE_TYPE_EXPR_SHL_EQUALS)
+        return analyzeExprShlEquals(child);
+    else if (child->type == NODE_TYPE_EXPR_SHR_EQUALS)
+        return analyzeExprShrEquals(child);
+    else if (child->type == NODE_TYPE_EXPR_AND_EQUALS)
+        return analyzeExprAndEquals(child);
+    else if (child->type == NODE_TYPE_EXPR_OR_EQUALS)
+        return analyzeExprOrEquals(child);
+    else if (child->type == NODE_TYPE_EXPR_XOR_EQUALS)
+        return analyzeExprXorEquals(child);
+    else if (child->type == NODE_TYPE_EXPR_MUL_EQUALS)
+        return analyzeExprMulEquals(child);
+    else if (child->type == NODE_TYPE_EXPR_DIV_EQUALS)
+        return analyzeExprDivEquals(child);
+    else if (child->type == NODE_TYPE_EXPR_MOD_EQUALS)
+        return analyzeExprModEquals(child);
+    else if (child->type == NODE_TYPE_EXPR_MOV)
+        return analyzeExprMov(child);
+    else if (child->type == NODE_TYPE_EXPR_STEP2)
+        return analyzeExprStep2(child);
+    else
+        unexpectedNode(child);
+}
+
+Expression* analyzeExpression(Node* node) {
+    expectNode(node, NODE_TYPE_EXPRESSION);
+
+    return analyzeExprStep1(getNode(node, 0));
 }
 
 Expression* analyzeOptionalInit(Node* node) {
@@ -135,7 +1038,11 @@ Type* analyzeField(Node* node, const char** out_name, Expression** out_init) {
 Type* analyzeStructType(Node* node) {
     expectNode(node, NODE_TYPE_STRUCT_TYPE);
 
-    StructType* str = malloc(sizeof(StructType));
+    Type* ret = malloc(sizeof(Type));
+    ret->kind = TYPE_KIND_STRUCT;
+    ret->struct_type.types = vectorNew();
+    ret->struct_type.names = unorderedMapNew();
+    ret->struct_type.default_values = unorderedMapNew();
 
     usize i = 0;
     while (i < node->size) {
@@ -145,14 +1052,10 @@ Type* analyzeStructType(Node* node) {
         Node* field = getNode(node, i);
         Type* type = analyzeField(field, &name, &init);
 
-        vectorPushBack(str->types, type);
-        if (name) unorderedMapInsert(str->names, name, (void*)i);
-        if (init) unorderedMapUsizeInsert(str->default_values, i, init);
+        vectorPushBack(ret->struct_type.types, type);
+        if (name) unorderedMapInsert(ret->struct_type.names, name, (void*)i);
+        if (init) unorderedMapUsizeInsert(ret->struct_type.default_values, i, init);
     }
-
-    Type* ret = malloc(sizeof(Type));
-    ret->kind = TYPE_KIND_STRUCT;
-    ret->struct_type = str;
 
     return ret;
 }
@@ -226,26 +1129,20 @@ Type* analyzeBufferType(Node* node) {
     if (type->kind == TYPE_KIND_TUPLE) {
         usize i = 0;
         while (i < vectorSize(type->tuple)) {
-            BufferType* buf = malloc(sizeof(BufferType));
-            buf->size = size;
-            buf->source_type = *vectorGet(type->tuple, i);
-
             Type* new_type = malloc(sizeof(Type));
             new_type->kind = TYPE_KIND_BUFFER;
-            new_type->buffer = buf;
+            new_type->buffer.source_type = *vectorGet(type->tuple, i);
+            new_type->buffer.size = size;
 
             *vectorGet(type->tuple, i) = new_type;
         }
         return type;
     }
 
-    BufferType* buf = malloc(sizeof(BufferType));
-    buf->source_type = type;
-    buf->size = size;
-
     Type* ret   = malloc(sizeof(Type));
     ret->kind   = TYPE_KIND_BUFFER;
-    ret->buffer = buf;
+    ret->buffer.source_type = type;
+    ret->buffer.size = size;
 
     return ret;
 }
@@ -268,6 +1165,26 @@ Type* analyzeTuple(Node* node) {
 
 Type* analyzeFnType(Node* node) {
     expectNode(node, NODE_TYPE_FN_TYPE);
+
+    Type* ret = malloc(sizeof(Type));
+    ret->kind = TYPE_KIND_FN_TYPE;
+    ret->fn_type.parameters = analyzeParameters(getNode(node, 0));
+
+    Node* child = getNode(node, 1);
+    if (child->type == NODE_TYPE_FN_RET)
+        ret->fn_type.ret = analyzeFnRetType(child);
+    else
+        ret->fn_type.ret = NULL;
+
+    return ret;
+}
+
+Type* analyzeTypeName(Node* node) {
+    expectNode(node, NODE_TYPE_TYPE_NAME);
+
+    const char* name = getIdentifier(getNode(node, 0));
+
+    return getType(name);
 }
 
 Type* analyzeType(Node* node) {
@@ -376,7 +1293,10 @@ Vector analyzeProgram(Node* node) {
 
 //std::vector<Instruction*>
 Vector analyze(Node* node) {
-    scopes = vectorNew();
+    types = vectorNew();
+    variables = vectorNew();
+
+    newContext();
 
     usize i = 0;
     while (i < 21) {
