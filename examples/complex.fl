@@ -1,0 +1,97 @@
+using namespace std::io;
+using std::mem::Allocator, std::sync::Mutex;
+
+// 1. Пустые структуры и объеденения
+struct public ForwardStruct;
+union private ForwardUnion;
+
+struct public packed PacketHeader {
+    version: u8 = 1,
+    flags: u16,
+    payload_len: u32 = 0
+}
+
+union public Result {
+    i32,
+    err_code: u32,
+    msg: []u8
+}
+
+// 2. Корутины и функции с разными модификаторами и сложными типами
+co private generator(limit: i32 = 10, callback: fn(i32, &i1) -> i32) -> 'i32 {
+    var counter: i32 = 0;
+    while counter < limit {
+        counter += 1;
+        callback(counter, &true);
+    }
+}
+
+fn public inline test_all_features(buf: [16]u8, ptr: 'i32, ref: &PacketHeader, tup: (i32, u64)) -> i32 {
+    // 3. Переменные и литералы
+    var text = "Hello, parser!";
+    var num: i32 = 42;
+    // var uninit_arr: []i32 = 0;
+
+    // 4. Арифметика, битовые, логические операции и присваивания (ExprStep1 - ExprStep11)
+    num = (10 + 20) * 3 - 4 / 2 % 2;
+    num += 1;
+    num -= 1;
+    num <<= 2;
+    num >>= 1;
+    num &= 255;
+    num |= 1;
+    num ^= 3;
+    num *= 2;
+    num /= 2;
+    num %= 5;
+
+    var logic: bool = (num == 10 || num != 0) && (num < 100 && num > 1) || (num <= 50 && num >= 5);
+    var bits: i32 = (1 | 2 ^ 4 & 8) << 1 >> 1;
+
+    // 5. Унарные префиксные и постфиксные операции (разыменование ', индексация, поля, вызовы)
+    var addr = &num;
+    ++num;
+    --num;
+
+    var deref_val = ptr';
+    var elem = buf[0, 1 + 2];
+    var field_val = ref.version;
+    var chained = get_handler(1, 2).buffers[0]'.process("arg");
+
+    // 6. Ветвления, циклы и области видимости (BraceScope / ParenScope)
+    if var check = num > 0 {
+        {
+            var inner = 100;
+            inner += 1;
+        }
+        (
+            var paren_var = 200;
+            paren_var -= 50;
+        )
+    } else {
+        num = 0;
+    }
+
+    // 7. Match по значению и по union
+    match (num) {
+        1 => num = 10;
+        2 => {
+            num = 20;
+        }
+    }
+
+    match [res_union] {
+        i32 => num += 1;
+        u32 => num -= 1;
+    }
+
+    // 8. Обработка ошибок (try / catch)
+    try {
+        risky_call(text);
+    } catch (err) {
+        u32 => num = 0;
+        []u8 => num = 1;
+    }
+
+    return num;
+}
