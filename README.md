@@ -308,7 +308,7 @@ Pointer    = "'" Type
 Reference  = '&' Type
 StructType = '{' [StructField] {',' StructField} '}'
 Tuple      = '(' [Type] {',' Type} ')'
-FnType     = "fn" '(' [Type] {',' Type} ')' ['->' Type]
+FnType     = "fn" '(' FnParameters ')' [ FnRetType ]
 
 Match = "match" (ValueMatch | UnionMatch)
 

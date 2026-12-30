@@ -1,7 +1,7 @@
 using namespace std::io;
 using std::mem::Allocator, std::sync::Mutex;
 
-// 1. Объявления структур и объединений (включая forward-декларации)
+// 1. Пустые структуры и объеденения
 struct public ForwardStruct;
 union private ForwardUnion;
 
@@ -18,7 +18,7 @@ union public Result {
 }
 
 // 2. Корутины и функции с разными модификаторами и сложными типами
-co private generator(limit: i32 = 10, callback: fn(i32, &bool) -> i32) -> 'i32 {
+co private generator(limit: i32 = 10, callback: fn(i32, &i1) -> i32) -> 'i32 {
     var counter: i32 = 0;
     while counter < limit {
         counter += 1;
@@ -93,5 +93,5 @@ fn public inline test_all_features(buf: [16]u8, ptr: 'i32, ref: &PacketHeader, t
         []u8 => num = 1;
     }
 
-    num;
+    return num;
 }
