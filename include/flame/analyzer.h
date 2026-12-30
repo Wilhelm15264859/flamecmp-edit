@@ -136,12 +136,12 @@ typedef struct FnType {
 typedef struct Type {
     enum TypeKind kind;
     union {
-        enum PrimitiveType primitive;
-        struct Type* source_type;
-        StructType struct_type;
-        BufferType buffer;
-        Vector tuple;                 //std::vector<Type*>
-        FnType fn_type;
+        enum PrimitiveType primitive;   // PRIMITIVE
+        struct Type* source_type;       // POINTER_LIKE
+        StructType struct_type;         // STRUCT
+        BufferType buffer;              // BUFFER
+        Vector tuple;                   // TUPLE     //std::vector<Type*>
+        FnType fn_type;                 // FN_TYPE
     };
 } Type;
 
