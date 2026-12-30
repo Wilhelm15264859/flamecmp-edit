@@ -1,9 +1,10 @@
+#include <cstddef>
 #include <unordered_map>
 #include <vector>
 #include <string>
 
 extern "C" {
-    //std::unordered_map
+    //std::unordered_map<std::string, void*>
     void* unorderedMapNew() {
         return new std::unordered_map<std::string, void*>();
     }
@@ -29,6 +30,29 @@ extern "C" {
         return (*map)[str];
     }
 
+    //std::unordered_map<size_t, void*>
+    void* unorderedMapUsizeNew() {
+        return new std::unordered_map<size_t, void*>();
+    }
+    int unordredMapUsizeInsert(std::unordered_map<size_t, void*>* map, size_t key, void* value) {
+        if (map->contains(key)) {
+            return 1;
+        }
+
+        (*map)[key] = value;
+        return 0;
+    }
+    int unorderedMapUsizeContains(std::unordered_map<size_t, void*>* map, size_t key) {
+        return map->contains(key);
+    }
+    void* unorderedUsizeMapGet(std::unordered_map<size_t, void*>* map, size_t key) {
+        if (!map->contains(key)) {
+            return nullptr;
+        }
+
+        return (*map)[key];
+    }
+
     //std::vector
     void* vectorNew() {
         return new std::vector<void*>();
@@ -39,8 +63,8 @@ extern "C" {
     void vectorPopBack(std::vector<void*>* vec) {
         return vec->pop_back();
     }
-    void* vectorGet(std::vector<void*>* vec, size_t index) {
-        return (*vec)[index];
+    void** vectorGet(std::vector<void*>* vec, size_t index) {
+        return &((*vec)[index]);
     }
     size_t vectorSize(std::vector<void*>* vec) {
         return vec->size();
