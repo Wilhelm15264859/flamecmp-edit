@@ -294,7 +294,7 @@ static const struct ParseRule rules[NODE_TYPE_MAX] = {
     [NODE_TYPE_FN_TYPE] = {2, 5, (struct RuleUnit[5]) {
         {RULE_TYPE_TOKEN, .token = {TOKEN_TYPE_IDENTIFIER, KEYWORD_TYPE_FUNCTION}, .slot = NO_SLOT},
         {RULE_TYPE_TOKEN, .token = {TOKEN_TYPE_BRACKET, BRACKET_TYPE_ROUND_OPEN}, .slot = NO_SLOT},
-        {RULE_TYPE_CHAIN, .chain = {TOKEN_TYPE_DELIMITER, DELIMETER_TYPE_COMMA, NODE_TYPE_TYPE}, .optional = true, .slot = 0},
+        {RULE_TYPE_NODE, .rule = NODE_TYPE_FN_PARAMETERS, .optional = true, .slot = 0},
         {RULE_TYPE_TOKEN, .token = {TOKEN_TYPE_BRACKET, BRACKET_TYPE_ROUND_CLOSE}, .slot = NO_SLOT},
         {RULE_TYPE_NODE, .rule = NODE_TYPE_FN_RET, .optional = true, .slot = 1},
     }},
