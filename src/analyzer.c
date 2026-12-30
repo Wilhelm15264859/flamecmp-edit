@@ -219,8 +219,52 @@ void toStrType(Type* type, char* buffer) {
             break;
         }
         else if (ptr->kind == TYPE_KIND_PRIMITIVE) {
-            if (ptr->primitive == PT_i1)
-                strcat(buffer, "i1");
+            if      (ptr->primitive == PT_i1) strcat(buffer, "i1");
+            else if (ptr->primitive == PT_i8) strcat(buffer, "i8");
+            else if (ptr->primitive == PT_i16) strcat(buffer, "i16");
+            else if (ptr->primitive == PT_i32) strcat(buffer, "i32");
+            else if (ptr->primitive == PT_i64) strcat(buffer, "i64");
+            else if (ptr->primitive == PT_i128) strcat(buffer, "i128");
+            else if (ptr->primitive == PT_ssize) strcat(buffer, "ssize");
+            else if (ptr->primitive == PT_u1) strcat(buffer, "u1");
+            else if (ptr->primitive == PT_u8) strcat(buffer, "u8");
+            else if (ptr->primitive == PT_u16) strcat(buffer, "u16");
+            else if (ptr->primitive == PT_u32) strcat(buffer, "u32");
+            else if (ptr->primitive == PT_u64) strcat(buffer, "u64");
+            else if (ptr->primitive == PT_u128) strcat(buffer, "u128");
+            else if (ptr->primitive == PT_usize) strcat(buffer, "usize");
+            else if (ptr->primitive == PT_f16) strcat(buffer, "f16");
+            else if (ptr->primitive == PT_bf16) strcat(buffer, "bf16");
+            else if (ptr->primitive == PT_f32) strcat(buffer, "f32");
+            else if (ptr->primitive == PT_f64) strcat(buffer, "f64");
+            else if (ptr->primitive == PT_f128) strcat(buffer, "f128");
+            else if (ptr->primitive == PT_fsize) strcat(buffer, "fsize");
+            else if (ptr->primitive == PT_void) strcat(buffer, "void");
+        }
+        else if (ptr->kind == TYPE_KIND_REFERENCE) {
+            strcat(buffer, "&");
+            toStrType(ptr->source_type, buffer);
+            
+        }
+        else if (ptr->kind == TYPE_KIND_POINTER) {
+            strcat(buffer, "'");
+            toStrType(ptr->source_type, buffer);
+        }
+        else if (ptr->kind == TYPE_KIND_STRUCT) {
+            strcat(buffer, "{");
+            strcat(buffer, toStrTypes(ptr->struct_type.types));
+            strcat(buffer, "}");
+        }
+        else if (ptr->kind == TYPE_KIND_BUFFER) {
+            strcat(buffer, "[");
+            toStrType(ptr->buffer.source_type, buffer);
+            strcat(buffer, "]");
+        }
+        else if (ptr->kind == TYPE_KIND_FN_TYPE) {
+            strcat(buffer, "fn(");
+            strcat(buffer, toStrTypes(ptr->fn_type.parameters));
+            strcat(buffer, ")");
+            toStrType(ptr->fn_type.ret, buffer);
         }
     }
 }
