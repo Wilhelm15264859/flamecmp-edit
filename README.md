@@ -275,21 +275,23 @@ var variable_name = "without explicit type";
 
 ```EBNF
 Program = Node*
-Node    = DeclInstruction | ExecInstruction
+Node    = DeclInstr | ExecInstr
 
 DeclInstr = Struct  | Union | Using | Function   | Coroutine
-ExecInstr = VarDecl | If    | While | BraceScope | ParenScope | Try | Match | StmtExpression
+ExecInstr = StmtVarDecl | If    | While | BraceScope | ParenScope | Try | Match | StmtExpression | Return
+
+Return    = 'return' StmtExpresssion 
 
 OptionalType      = [':' Type]
 OptionalInit      = ['=' Expression]
 NamedType         = Identifier ':' Type
-OptionalNamedType = NamedType / Type
+OptionalNamedType = NamedType | Type
 
 Struct      = "struct" Access IsPacked Identifier (StructType | ';')
 IsPacked    = ["packed"]
 StructField = OptionalNamedType OptionalInit
 
-Access = ["public" / "private"]
+Access = ["public" | "private"]
 
 Identifier = Name {'::' Name}
 Name = #буковки
@@ -297,15 +299,16 @@ Name = #буковки
 Union     = "union" Access Identifier (UnionBody | ';')
 UnionBody = '{' [OptionalNamedType] {',' OptionalNamedType} '}'
 
-VarDecl = "var" Identifier OptionalType '=' StmtExpression
+VarDecl = "var" Identifier OptionalType '=' Expression
+StmtVarDecl = VarDecl ';'
 
 Type       = BufferType | Pointer | Reference | StructType | Tuple | TypeName | FnType
 BufferType = '[' [Expression] ']' Type
 Pointer    = "'" Type
 Reference  = '&' Type
 StructType = '{' [StructField] {',' StructField} '}'
-Tuple      = '(' [Type] (',' Type) ')'
-FnType     = "fn" '(' [Type] (',' Type) ')' ['->' Type]
+Tuple      = '(' [Type] {',' Type} ')'
+FnType     = "fn" '(' [Type] {',' Type} ')' ['->' Type]
 
 Match = "match" (ValueMatch | UnionMatch)
 
@@ -314,15 +317,15 @@ ValueMatchBody    = '{' ValuePatternMatch {ValuePatternMatch} '}'
 ValuePatternMatch = Expression '=>' ExecInstr
 
 UnionMatch        = '[' Expression ']' UnionMatchBody
-UnionMatchBody    = '{' UnionMatchBody {UnionMatchBody} '}'
+UnionMatchBody    = '{' UnionPatternMatch {UnionPatternMatch} '}'
 UnionPatternMatch = Type '=>' ExecInstr
 
 Using = "using" ["namespace"] Identifier {',' Identifier} ';'
 
 Function     = "fn" Access Inlining Identifier '(' FnParameters ')' [FnRetType] (ExecInstr | ';')
-Coroutine    = "co" Access Inlining Identifier '(' FnParameters ')' [FnRetType] (ExecInstr | ';')
+Coroutine    = "co" Access Identifier '(' FnParameters ')' [FnRetType] (ExecInstr | ';')
 FnRetType    = '->' Type
-FnParameters = [FnParameter] {',' FnParamter}
+FnParameters = [FnParameter] {',' FnParameter}
 FnParameter  = OptinalNamedType OptionalInit
 Inlining     = ["inline" | "noinline"]
 
@@ -332,8 +335,8 @@ While = "while" Condition ExecInstr
 
 Condition = VarDecl | Expression
 
-BraceSceope = '{' {Node} '}'
-ParenScope  = '(' {Node} ')'
+BraceScope = '{' {Node} '}'
+ParenScope = '(' {Node} ')'
 
 Try   = "try" ExecInstr Catch
 Catch = "catch" '(' Identifier ')' UnionMatchBody
@@ -349,7 +352,7 @@ ExprAddEquals =  ExprStep2 '+=' ExprStep1
 ExprSubEquals =  ExprStep2 '-=' ExprStep1
 ExprShlEquals =  ExprStep2 '<<=' ExprStep1
 ExprShrEquals =  ExprStep2 '>>=' ExprStep1
-ExprAndEquals =  ExprStep2 '&=' ExprStep2
+ExprAndEquals =  ExprStep2 '&=' ExprStep1
 ExprOrEquals  =  ExprStep2 '|=' ExprStep1
 ExprXorEquals =  ExprStep2 '^=' ExprStep1
 ExprMulEquals =  ExprStep2 '*=' ExprStep1
@@ -358,37 +361,37 @@ ExprModEquals =  ExprStep2 '%=' ExprStep1
 ExprMov       =  ExprStep2 '='  ExprStep1
 
 ExprStep2 = ExprLOr | ExprStep3
-ExprLOr   = ExprStep2 '||' ExprStep3
+ExprLOr   = ExprStep3 '||' ExprStep2
 
 ExprStep3 = ExprLAnd | ExprStep4
-ExprLAnd  = ExprStep3 '&&' ExprStep4
+ExprLAnd  = ExprStep4 '&&' ExprStep3
 
 ExprStep4 = ExprOr | ExprStep5
-ExprOr    = ExprStep4 '|' ExprStep5
+ExprOr    = ExprStep5 '|' ExprStep4
 
 ExprStep5 = ExprXor | ExprStep6
-ExprXor   = ExprStep5 '^' ExprStep6
+ExprXor   = ExprStep6 '^' ExprStep5
 
 ExprStep6 = ExprAnd | ExprStep7
-ExprAnd   = ExprStep6 '&' ExprStep7
+ExprAnd   = ExprStep7 '&' ExprStep6
 
 ExprStep7     = ExprEquals | ExprNotEquals | ExprStep8
-ExprEquals    = ExprStep7 '==' ExprStep8
-ExprNotEquals = ExprStep7 '!=' ExprStep8
+ExprEquals    = ExprStep8 '==' ExprStep7
+ExprNotEquals = ExprStep8 '!=' ExprStep7
 
 ExprStep8    = ExprLess | ExprGreater | ExprELess | ExprEGreater | ExprStep9
-ExprLess     = ExprStep8 '<'  ExprStep9
-ExprGreater  = ExprStep8 '>'  ExprStep9
-ExprELess    = ExprStep8 '<=' ExprStep9
-ExprEGreater = ExprStep8 '>=' ExprStep9
+ExprLess     = ExprStep9 '<'  ExprStep8
+ExprGreater  = ExprStep9 '>'  ExprStep8
+ExprELess    = ExprStep9 '<=' ExprStep8
+ExprEGreater = ExprStep9 '>=' ExprStep8
 
 ExprStep9 = ExprShl | ExprShr | ExprStep10
-ExprShl   = ExprStep9 '<<' ExprStep10
-ExprShr   = ExprStep9 '>>' ExprStep10
+ExprShl   = ExprStep10 '<<' ExprStep9
+ExprShr   = ExprStep10 '>>' ExprStep9
 
 ExprStep10 = ExprAdd | ExprSub | ExprStep11
-ExprAdd    = ExprStep10 '+' ExprStep11
-ExprSub    = ExprStep10 '-' ExprStep11
+ExprAdd    = ExprStep11 '+' ExprStep10
+ExprSub    = ExprStep11 '-' ExprStep10
 
 ExprStep11 <- ExprMul | ExprDiv | ExprMod | Operand
 ExprMul    <- ExprStep11 '*' Operand
@@ -400,13 +403,14 @@ GetAddress = '&' Operand
 PreInc     = '++' Operand
 PreDec     = '--' Operand
 
-PostfixUnary = Dereference | GetElement | GetField | Call | Value
-Dereference  = PostfixUnary "'"
-GetElement   = PostfixUnary '[' ExecInstr {',' ExecInstr} ']'
-GetField     = PostfixUnary '.' Identifier
-Call         = PostfixUnary '(' ExecInstr {',' ExecInstr} ')'
+PostfixUnary = Value {ValueSuffix}
+ValueSuffix  = Dereference | GetElement | GetField | Call
+Dereference  = "'"
+GetElement   = '[' Expression {',' Expression} ']'
+GetField     = '.' Identifier
+Call         = '(' [Expression] {',' Expression} ')'
 
-Value = StringLiteral | NumberLitereal | TypeName
+Value = StringLiteral | NumberLiteral | TypeName | ParenExpr
 StringLiteral = #"строка"
 NumberLiteral = #циферки
 TypeName = Identifier
