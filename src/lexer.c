@@ -492,7 +492,9 @@ void tokenize(const char* code, usize codelength, Token** ptokens, usize* length
     }
     *ptokens = arr.data;
     *length = arr.count;
+#ifdef DEBUG
     list_tokens(*ptokens, *length);
+#endif
 }
 
 enum KeywordType getKeyword ( const char* word, usize length) {
