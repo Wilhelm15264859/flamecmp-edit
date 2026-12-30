@@ -207,6 +207,20 @@ Vector argsToTypes(Vector args) { //std::vector<Expression*> -> std::vector<Type
 }
 
 // Operations
+char* toStrTypes(const Vector vector) {
+    /* To convert vector to a {',' a} */
+    static char buffer[1024] = { 0 };
+    if (vector == NULL) return buffer;
+    usize length = vectorSize(vector);
+    if (length > 0) {
+        toStrType(*vectorGet(vector, 0), buffer);
+        for (usize i = 1; i < length; i++) {
+            strcat(buffer, ", ");
+            toStrType(*vectorGet(vector, i), buffer);
+        }
+    }
+    return buffer;
+}
 
 void toStrType(Type* type, char* buffer) {
     Type* ptr = type;
