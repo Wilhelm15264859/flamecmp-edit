@@ -30,7 +30,7 @@ fn public inline test_all_features(buf: [16]u8, ptr: 'i32, ref: &PacketHeader, t
     // 3. Переменные и литералы
     var text = "Hello, parser!";
     var num: i32 = 42;
-    var uninit_arr: []i32 = 0;
+    // var uninit_arr: []i32 = 0;
 
     // 4. Арифметика, битовые, логические операции и присваивания (ExprStep1 - ExprStep11)
     num = (10 + 20) * 3 - 4 / 2 % 2;
