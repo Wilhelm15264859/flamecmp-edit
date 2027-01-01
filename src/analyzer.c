@@ -370,6 +370,38 @@ Instruction* analyzeFunction(Node* node) {
     return ret;
 }
 
+Instruction* analyzeCoroutine(Node* node) {
+    expectNode(node, NODE_TYPE_COROUTINE);
+
+    Instruction* ret = malloc(sizeof(Instruction));
+    ret->kind = INSTRUCTION_KIND_FUNCTION;
+
+    bool is_public   = analyzeAccess(getNode(node, 0));
+    bool is_inline   = analyzeInlining(getNode(node, 1));
+    const char* name = getIdentifier(getNode(node, 2));
+    Vector params    = analyzeParameters(getNode(node, 3));
+    Type* ret_type;
+    if (getNode(node, 4)->type != -1)
+        ret_type = analyzeFnRetType(getNode(node, 4));
+    else
+        ret_type = voidType();
+
+    Instruction* body;
+    if (getNode(node, 5)->type != -1)
+        body = analyzeExecInstr(getNode(node, 5));
+    else {
+        body->kind = INSTRUCTION_KIND_EXPRESSION;
+        voidValue(&body->expr);
+    }
+
+    ret->function.body = body;
+    ret->function.parameters = params;
+    ret->function.is_inline = is_inline;
+    ret->function.is_public = is_public;
+
+    return ret;
+}
+
 Expression* analyzeStringLiteral(Node* node) {
     expectNode(node, NODE_TYPE_STRING_LITERAL);
 
