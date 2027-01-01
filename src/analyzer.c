@@ -32,6 +32,7 @@ Expression* analyzeOperand(Node* node);
 Expression* analyzePostfixUnary(Node* node);
 Expression* analyzeExpression(Node* node);
 Instruction* analyzeExecInstr(Node* node);
+void toStrType(Type* type, char* buffer);
 
 static struct {
     Type type;
