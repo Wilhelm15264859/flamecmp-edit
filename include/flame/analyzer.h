@@ -151,14 +151,28 @@ typedef struct VarDecl {
     Expression* init;
 } VarDecl;
 
+typedef struct Instruction Instruction;
+
+typedef struct Function {
+    Vector parameters;
+    Type* returns;
+    Instruction* body;
+
+    bool is_public, is_inline;
+} Function;
+
 enum InstructionKind {
-    INSTRUCTION_KIND_VAR_DECL
+    INSTRUCTION_KIND_VAR_DECL,
+    INSTRUCTION_KIND_FUNCTION,
+    INSTRUCTION_KIND_EXPRESSION
 };
 
 typedef struct Instruction {
     enum InstructionKind kind;
     union {
         VarDecl var_decl;
+        Function function;
+        Expression expr;
     };
 } Instruction;
 

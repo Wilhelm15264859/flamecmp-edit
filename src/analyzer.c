@@ -3,6 +3,7 @@
 #include <string.h>
 
 #include "flame/common.h"
+#include "flame/lexer.h"
 #include "flame/parser.h"
 #include "flame/utils.h"
 #include "flame/error.h"
@@ -30,6 +31,8 @@ Expression* analyzeExprStep11(Node* node);
 Expression* analyzeOperand(Node* node);
 Expression* analyzePostfixUnary(Node* node);
 Expression* analyzeExpression(Node* node);
+Instruction* analyzeExecInstr(Node* node);
+void toStrType(Type* type, char* buffer);
 
 static struct {
     Type type;
@@ -300,6 +303,104 @@ Type* useCall(Type* type, Vector params) {
 }
 
 // Analyze functions
+
+bool analyzeAccess(Node* node) {
+    if (node->type == -1)
+        return false;
+
+    expectNode(node, NODE_TYPE_ACCESS);
+
+    if (node->token->keyword == KEYWORD_TYPE_PUBLIC)
+        return true;
+    else
+        return false;
+}
+
+bool analyzeInlining(Node* node) {
+    if (node->type == -1)
+        return false;
+
+    expectNode(node, NODE_TYPE_INLINING);
+
+    if (node->token->keyword == KEYWORD_TYPE_INLINE)
+        return true;
+    else
+        return false;
+}
+
+Type* analyzeFnRetType(Node* node) {
+    expectNode(node, NODE_TYPE_FN_RET);
+
+    return analyzeType(getNode(node, 0));
+}
+
+Expression* voidValue(Expression* expr) {
+    expr->type = voidType();
+}
+
+Instruction* analyzeFunction(Node* node) {
+    expectNode(node, NODE_TYPE_FUNCTION);
+
+    Instruction* ret = malloc(sizeof(Instruction));
+    ret->kind = INSTRUCTION_KIND_FUNCTION;
+
+    bool is_public   = analyzeAccess(getNode(node, 0));
+    bool is_inline   = analyzeInlining(getNode(node, 1));
+    const char* name = getIdentifier(getNode(node, 2));
+    Vector params    = analyzeParameters(getNode(node, 3));
+    Type* ret_type;
+    if (getNode(node, 4)->type != -1)
+        ret_type = analyzeFnRetType(getNode(node, 4));
+    else
+        ret_type = voidType();
+
+    Instruction* body;
+    if (getNode(node, 5)->type != -1)
+        body = analyzeExecInstr(getNode(node, 5));
+    else {
+        body->kind = INSTRUCTION_KIND_EXPRESSION;
+        voidValue(&body->expr);
+    }
+
+    ret->function.body = body;
+    ret->function.parameters = params;
+    ret->function.is_inline = is_inline;
+    ret->function.is_public = is_public;
+
+    return ret;
+}
+
+Instruction* analyzeCoroutine(Node* node) {
+    expectNode(node, NODE_TYPE_COROUTINE);
+
+    Instruction* ret = malloc(sizeof(Instruction));
+    ret->kind = INSTRUCTION_KIND_FUNCTION;
+
+    bool is_public   = analyzeAccess(getNode(node, 0));
+    bool is_inline   = analyzeInlining(getNode(node, 1));
+    const char* name = getIdentifier(getNode(node, 2));
+    Vector params    = analyzeParameters(getNode(node, 3));
+    Type* ret_type;
+    if (getNode(node, 4)->type != -1)
+        ret_type = analyzeFnRetType(getNode(node, 4));
+    else
+        ret_type = voidType();
+
+    Instruction* body;
+    if (getNode(node, 5)->type != -1)
+        body = analyzeExecInstr(getNode(node, 5));
+    else {
+        body->kind = INSTRUCTION_KIND_EXPRESSION;
+        voidValue(&body->expr);
+    }
+
+    ret->function.body = body;
+    ret->function.parameters = params;
+    ret->function.is_inline = is_inline;
+    ret->function.is_public = is_public;
+
+    return ret;
+}
 
 Expression* analyzeStringLiteral(Node* node) {
     expectNode(node, NODE_TYPE_STRING_LITERAL);
